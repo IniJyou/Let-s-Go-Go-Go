@@ -1,0 +1,71 @@
+plugins {
+    id "com.android.application" version "8.10.1"
+    id "org.jetbrains.kotlin.android" version "2.0.21"
+    id "org.jetbrains.kotlin.plugin.compose" version "2.0.21"
+    id "com.google.devtools.ksp" version "2.0.21-1.0.28"
+}
+
+def localProperties = new Properties()
+def propertiesFile = rootProject.file('local.properties')
+if (propertiesFile.isFile()) {
+    propertiesFile.withInputStream { localProperties.load(it) }
+}
+// The offline APK must contain neither the local key nor the SDK, even on a configured machine.
+def offlineOnly = providers.gradleProperty('amap.offline').orNull?.toBoolean() ?: false
+def amapKey = offlineOnly ? '' : (localProperties.getProperty('amap.key') ?: '').trim()
+def includeAmap = !offlineOnly && (!amapKey.isEmpty() || providers.gradleProperty('amap.compile').isPresent())
+if (includeAmap) {
+    // Keep the SDK's native libraries out of the offline build's incremental APK workspace.
+    layout.buildDirectory.set(layout.projectDirectory.dir('build/amap'))
+}
+
+android {
+    namespace "app.letsgogogo"
+    compileSdk 36
+    buildToolsVersion "36.0.0"
+
+    defaultConfig {
+        applicationId "app.letsgogogo"
+        minSdk 26
+        targetSdk 36
+        versionCode 20
+        versionName "0.9.4"
+        manifestPlaceholders = [amapKey: amapKey]
+    }
+
+    sourceSets.main.java.srcDir(includeAmap ? 'src/amap/java' : 'src/offline/java')
+
+    if (includeAmap) sourceSets.main.res.srcDir('src/amap/res')
+    bundle.language.enableSplit = false
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", file("schemas").path)
+}
+
+dependencies {
+    implementation platform("androidx.compose:compose-bom:2025.01.00")
+    implementation "androidx.compose.material3:material3"
+    implementation "androidx.activity:activity-compose:1.10.0"
+    implementation "androidx.lifecycle:lifecycle-runtime-compose:2.8.7"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7"
+    implementation "androidx.room:room-runtime:2.7.2"
+    ksp "androidx.room:room-compiler:2.7.2"
+    if (includeAmap) {
+        implementation 'com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1'
+    }
+}

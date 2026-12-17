@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>动静融合 · 纯手机健康原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       统一苹果级设计系统变量 (Light & Dark Mode)
+       ========================================================================== */
+    :root {
+      --studio-bg: #E6E8EE;
+      --ios-bg: #F2F2F7;
+      --ios-card: #FFFFFF;
+      --ios-card-secondary: #F8F8FA;
+      --ios-card-active: #F0F0F5;
+      --ios-text: #000000;
+      --ios-text-secondary: rgba(60, 60, 67, 0.62);
+      --ios-text-tertiary: rgba(60, 60, 67, 0.36);
+      --ios-hairline: rgba(60, 60, 67, 0.09);
+      --ios-gridline: rgba(60, 60, 67, 0.14);
+      --ios-pill-bg: rgba(118, 118, 128, 0.12);
+      --ios-pill-active: #FFFFFF;
+      --ios-glass-bg: rgba(255, 255, 255, 0.76);
+      --ios-glass-border: rgba(255, 255, 255, 0.88);
+      --ios-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      --ios-nav-blur: rgba(242, 242, 247, 0.82);
+      --ios-fade-bottom: linear-gradient(to top, rgba(242, 242, 247, 0.96) 26%, rgba(242, 242, 247, 0) 100%);
+
+      /* 严格语义分类色 */
+      --cat-activity: #FF453A;
+      --cat-activity-grad: linear-gradient(135deg, #FF5722 0%, #FF3B30 100%);
+      --cat-sleep: #30B0C7;
+      --cat-body: #AF52DE;
+      --cat-mint: #34C759;
+      --cat-audio: #007AFF;
+      --cat-mind: #5856D6;
+      --cat-meds: #FF2D55;
+
+      /* 矢量地图浅色变量 */
+      --map-bg: #F1F3EE;
+      --map-park: #D9EFE0;
+      --map-water: #D4E8FF;
+      --map-road: #FFFFFF;
+
+      --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-rounded: "SF Pro Rounded", ui-rounded, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --studio-bg: #0D0E11;
+      --ios-bg: #000000;
+      --ios-card: #1C1C1E;
+      --ios-card-secondary: #2C2C2E;
+      --ios-card-active: #2C2C2E;
+      --ios-text: #FFFFFF;
+      --ios-text-secondary: rgba(235, 235, 245, 0.62);
+      --ios-text-tertiary: rgba(235, 235, 245, 0.34);
+      --ios-hairline: rgba(84, 84, 88, 0.42);
+      --ios-gridline: rgba(235, 235, 245, 0.16);
+      --ios-pill-bg: rgba(118, 118, 128, 0.28);
+      --ios-pill-active: #3A3A3C;
+      --ios-glass-bg: rgba(34, 34, 38, 0.76);
+      --ios-glass-border: rgba(255, 255, 255, 0.15);
+      --ios-glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --ios-nav-blur: rgba(16, 16, 18, 0.82);
+      --ios-fade-bottom: linear-gradient(to top, rgba(0, 0, 0, 0.96) 26%, rgba(0, 0, 0, 0) 100%);
+
+      /* 矢量地图深色变量 */
+      --map-bg: #171A1F;
+      --map-park: #1A2B24;
+      --map-water: #17273B;
+      --map-road: #272B33;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--studio-bg);
+      font-family: var(--font-ios);
+      color: var(--ios-text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.28s ease;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .rounded-num { font-family: var(--font-rounded); font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ==========================================================================
+       iPhone 16 Pro 预览外壳 (393 x 852, 自动适配桌面视口高度)
+       ========================================================================== */
+    .phone-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: top center;
+    }
+
+    .iphone-frame {
+      width: 393px;
+      height: 852px;
+      max-width: 100vw;
+      background-color: var(--ios-bg);
+      border-radius: 54px;
+      box-shadow:
+        0 0 0 9px #1B1C20,
+        0 0 0 11px #3B3E47,
+        0 30px 70px rgba(0, 0, 0, 0.26);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: background-color 0.28s ease;
+    }
+
+    @media (max-height: 940px) and (min-width: 441px) {
+      .iphone-frame {
+        height: min(820px, calc(100vh - 96px));
+      }
+    }
+
+    @media (max-width: 440px) {
+      body { background-color: var(--ios-bg); padding: 0; }
+      .desktop-toolbar { display: none !important; }
+      .iphone-frame {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .dynamic-island { display: none !important; }
+    }
+
+    .dynamic-island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 116px;
+      height: 32px;
+      background: #000000;
+      border-radius: 9999px;
+      z-index: 65;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       统一 Squircle 卡片 & 极细分割线
+       ========================================================================== */
+    .squircle-card {
+      background-color: var(--ios-card);
+      border-radius: 22px;
+      border: 0.5px solid var(--ios-hairline);
+      transition: background-color 0.2s ease, transform 0.16s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .squircle-card.pressable { cursor: pointer; }
+    .squircle-card.pressable:active {
+      background-color: var(--ios-card-active);
+      transform: scale(0.98);
+    }
+
+    .clinical-card {
+      background-color: var(--ios-card);
+      border-radius: 18px;
+      border: 0.5px solid var(--ios-hairline);
+      transition: background-color 0.2s ease, transform 0.16s ease;
+    }
+    .clinical-card.pressable { cursor: pointer; }
+    .clinical-card.pressable:active {
+      background-color: var(--ios-card-active);
+      transform: scale(0.985);
+    }
+
+    .hairline-b { border-bottom: 0.5px solid var(--ios-hairline); }
+    .hairline-t { border-top: 0.5px solid var(--ios-hairline); }
+
+    /* 柔和浅色光晕圆图标 (统一动静两态，摒弃生硬实心圆贴纸) */
+    .soft-icon-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       可折叠吸顶导航栏
+       ========================================================================== */
+    .ios-sticky-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 98px;
+      padding-top: 52px;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: background-color 0.22s ease, border-color 0.22s ease, backdrop-filter 0.22s ease;
+      border-bottom: 0.5px solid transparent;
+    }
+    .ios-sticky-header.scrolled {
+      background-color: var(--ios-nav-blur);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom-color: var(--ios-hairline);
+      pointer-events: auto;
+    }
+    .ios-sticky-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ios-text);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .ios-sticky-header.scrolled .ios-sticky-title {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       iOS 26+ Liquid Glass 悬浮胶囊底栏
+       ========================================================================== */
+    .bottom-fade-mask {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 112px;
+      background: var(--ios-fade-bottom);
+      pointer-events: none;
+      z-index: 32;
+    }
+    .liquid-glass {
+      background: var(--ios-glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--ios-glass-border);
+      box-shadow: var(--ios-glass-shadow);
+    }
+
+    /* ==========================================================================
+       Push 详情页 & 模态 Sheet
+       ========================================================================== */
+    .ios-push-page {
+      position: absolute;
+      inset: 0;
+      background-color: var(--ios-bg);
+      z-index: 45;
+      transform: translateX(100%);
+      transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .ios-push-page.open { transform: translateX(0); }
+
+    .ios-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      z-index: 52;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .ios-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .ios-modal-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: 52px;
+      border-radius: 30px 30px 0 0;
+      z-index: 56;
+      transform: translateY(104%);
+      transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ios-modal-sheet.open { transform: translateY(0); }
+
+    /* Segmented Control */
+    .ios-segmented {
+      position: relative;
+      display: grid;
+      background: var(--ios-pill-bg);
+      padding: 2px;
+      border-radius: 10px;
+    }
+    .ios-seg-indicator {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      background: var(--ios-pill-active);
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10);
+      transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+      pointer-events: none;
+    }
+    .ios-seg-btn {
+      position: relative;
+      z-index: 2;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 0;
+      text-align: center;
+      color: var(--ios-text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Toggle Switch */
+    .ios-switch {
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      background: rgba(120, 120, 128, 0.26);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.24s ease;
+      flex-shrink: 0;
+    }
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .ios-switch.on { background: var(--cat-mint); }
+    .ios-switch.on::after { transform: translateX(20px); }
+
+    /* 五段式 BMI 评估条 */
+    .bmi-gauge {
+      position: relative;
+      display: flex;
+      gap: 4px;
+      height: 8px;
+      width: 100%;
+    }
+    .bmi-gauge > span {
+      flex: 1;
+      border-radius: 9999px;
+      height: 100%;
+    }
+    .bmi-pointer {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2.5px solid var(--ios-card);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.26);
+      transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 动画：GPS 脉冲、倒计时弹跳、流体呼吸 */
+    @keyframes gpsPulse {
+      0% { transform: scale(1); opacity: 0.55; }
+      75% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .gps-pulse { transform-origin: center; animation: gpsPulse 2s infinite ease-out; }
+
+    @keyframes countPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      30% { transform: scale(1.06); opacity: 1; }
+      80% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.16); opacity: 0; }
+    }
+    .count-pop { animation: countPop 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes breatheSlow {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.05) rotate(6deg); }
+    }
+    .organic-breathe { animation: breatheSlow 6.5s ease-in-out infinite; }
+
+    /* 心理状态滑块 */
+    input[type="range"].mood-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.32);
+      outline: none;
+    }
+    input[type="range"].mood-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .ios-toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translate(-50%, -14px);
+      background: var(--ios-glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 0.5px solid var(--ios-glass-border);
+      color: var(--ios-text);
+      padding: 9px 18px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+      z-index: 95;
+      white-space: nowrap;
+    }
+    .ios-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body class="py-3 px-4">
+
+  <!-- ========================================================================
+       桌面端悬浮快捷工具栏
+       ======================================================================== -->
+  <div class="desktop-toolbar mb-3 flex flex-wrap items-center justify-center gap-1.5 px-3.5 py-2 rounded-full shadow-sm border max-w-5xl" style="background: var(--ios-glass-bg); border-color: var(--ios-hairline); backdrop-filter: blur(16px);">
+    <span class="text-xs font-semibold tracking-tight mr-1 flex items-center gap-1.5 px-2.5 py-1 rounded-full" style="background: var(--ios-pill-bg); color: var(--ios-text);">
+      <span class="w-2 h-2 rounded-full bg-[#FF453A]"></span>
+      动静融合 · 纯手机健康原型
+    </span>
+    <button onclick="quickJump('today')" class="px-2.5 py-1 rounded-full text-xs font-medium transition hover:bg-black/5" style="color: var(--ios-text);">今日 · 轻动 Bento</button>
+    <button onclick="quickJump('workout')" class="px-2.5 py-1 rounded-full text-xs font-medium transition hover:bg-black/5" style="color: var(--cat-activity);">运动 · 强动 HUD</button>
+    <button onclick="quickJump('archive')" class="px-2.5 py-1 rounded-full text-xs font-medium transition hover:bg-black/5" style="color: var(--ios-text);">档案 · 极静临床</button>
+    <button onclick="quickJump('weight')" class="px-2.5 py-1 rounded-full text-xs font-medium transition hover:bg-black/5" style="color: var(--cat-body);">体重 BMI</button>
+    <button onclick="quickJump('mind')" class="px-2.5 py-1 rounded-full text-xs font-medium transition hover:bg-black/5" style="color: var(--cat-mind);">心理流体</button>
+    <span class="w-[1px] h-4 mx-0.5" style="background: var(--ios-hairline);"></span>
+    <button onclick="toggleTheme()" class="px-2.5 py-1 rounded-full text-xs font-medium flex items-center gap-1 transition" style="background: var(--ios-pill-bg); color: var(--ios-text);">
+      <span id="themeIcon">🌙</span>
+      <span id="themeLabel">深色</span>
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       iPhone 16 Pro 预览外壳
+       ======================================================================== -->
+  <div class="phone-stage">
+    <div class="iphone-frame" id="iphoneFrame">
+      <div class="dynamic-island"></div>
+      <div id="iosToast" class="ios-toast">已同步</div>
+
+      <!-- 系统状态栏 (11:06) -->
+      <div class="absolute top-0 left-0 right-0 h-[52px] px-7 flex items-center justify-between text-[15px] font-semibold select-none z-60 pointer-events-none" style="color: var(--ios-text);">
+        <span class="tabular-nums tracking-tight pl-1">11:06</span>
+        <div class="flex items-center gap-1.5 pr-0.5">
+          <svg class="w-4 h-3.5" viewBox="0 0 18 14" fill="currentColor">
+            <rect x="1" y="9" width="2.6" height="4" rx="1"/>
+            <rect x="5" y="6.5" width="2.6" height="6.5" rx="1"/>
+            <rect x="9" y="4" width="2.6" height="9" rx="1"/>
+            <rect x="13" y="1.5" width="2.6" height="11.5" rx="1"/>
+          </svg>
+          <span class="text-[12px] font-bold tracking-tight">5G</span>
+          <div class="flex items-center gap-[1.5px] ml-0.5">
+            <div class="w-[23px] h-[12px] rounded-[3.5px] p-[1.5px] flex items-center" style="border: 1.2px solid currentColor;">
+              <div class="w-[88%] h-full rounded-[1.5px]" style="background: currentColor;"></div>
+            </div>
+            <div class="w-[1.5px] h-[4px] rounded-r" style="background: currentColor; opacity: 0.6;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 可折叠吸顶导航栏 -->
+      <header id="stickyHeader" class="ios-sticky-header">
+        <span id="stickyTitle" class="ios-sticky-title">今日</span>
+      </header>
+
+      <!-- ====================================================================
+           主滚动区
+           ==================================================================== -->
+      <main id="mainScroll" class="flex-1 overflow-y-auto no-scrollbar pt-[54px] pb-[118px]">
+
+        <!-- ==================================================================
+             TAB 1: 「今日」(默认首页 · 轻动 Bento 仪表盘)
+             ================================================================== -->
+        <section id="tab-today" class="tab-view px-4">
+          <!-- 顶部日期 + 大标题 + 连续达标胶囊 -->
+          <div class="pt-2 pb-3.5 px-0.5">
+            <div class="text-[12.5px] font-semibold tracking-wide mb-0.5" style="color: var(--ios-text-secondary);">12月6日 星期日</div>
+            <div class="flex items-center justify-between">
+              <h1 class="text-[34px] font-bold tracking-tight leading-none">今日</h1>
+              <div class="px-3 py-1 rounded-full text-[12px] font-semibold flex items-center gap-1.5" style="background: rgba(255, 69, 58, 0.12); color: var(--cat-activity);">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#FF453A]"></span>
+                连续达标 6 天
+              </div>
+            </div>
+          </div>
+
+          <!-- 通栏 Hero 总览卡：今日步数 + 进度环 + 快捷开跑 CTA -->
+          <div class="squircle-card p-4 mb-3.5">
+            <div class="flex items-center justify-between mb-3.5">
+              <div>
+                <div class="flex items-center gap-1.5 text-[13px] font-semibold mb-1" style="color: var(--cat-activity);">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.2c.4 2.7-1 4.8-2.4 6.2-1.2 1.2-2.1 2.3-2.1 4.1 0 1.8 1.3 3.2 3 3.2 2.1 0 3.5-1.7 3.5-4.1 0-1.1-.3-2.2-.8-3.1 2.6 1.5 4.3 4.3 4.3 7.4 0 4.3-3.4 7.6-7.7 7.6-4.1 0-7.3-3.1-7.3-7.3 0-3.3 1.7-5.8 3.9-8 1.8-1.8 3.6-3.7 5.6-6z"/></svg>
+                  <span>今日步数</span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="todayStepsVal" class="rounded-num text-[34px] font-bold leading-none">7,842</span>
+                  <span class="text-[13px] tabular-nums" style="color: var(--ios-text-secondary);">/ 10,000 步</span>
+                </div>
+              </div>
+
+              <!-- 极简步数进度环 -->
+              <div onclick="openDetail('steps')" class="relative w-16 h-16 flex items-center justify-center cursor-pointer">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="var(--ios-pill-bg)" stroke-width="6"/>
+                  <circle id="todayStepsRing" cx="32" cy="32" r="26" fill="none" stroke="#FF453A" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.9s cubic-bezier(0.22,1,0.36,1);"/>
+                </svg>
+                <span id="todayStepsPct" class="absolute text-[12px] font-bold tabular-nums">78%</span>
+              </div>
+            </div>
+
+            <!-- 底部三项指标 + 火焰橙「去运动 →」CTA -->
+            <div class="pt-3 hairline-t flex items-center justify-between">
+              <div class="flex items-center gap-4">
+                <div>
+                  <div class="text-[11px]" style="color: var(--ios-text-secondary);">步行距离</div>
+                  <div class="rounded-num text-[15px] font-bold"><span id="todayDistVal">5.62</span> <span class="text-[11px] font-normal" style="color: var(--ios-text-secondary);">km</span></div>
+                </div>
+                <div class="w-[1px] h-6" style="background: var(--ios-hairline);"></div>
+                <div>
+                  <div class="text-[11px]" style="color: var(--ios-text-secondary);">已爬楼层</div>
+                  <div class="rounded-num text-[15px] font-bold">8 <span class="text-[11px] font-normal" style="color: var(--ios-text-secondary);">层</span></div>
+                </div>
+              </div>
+
+              <button onclick="switchTab('workout')" class="px-3.5 py-2 rounded-full text-white text-[13px] font-semibold shadow-sm active:scale-95 transition flex items-center gap-1" style="background: var(--cat-activity-grad);">
+                <span>去运动</span>
+                <span>&rarr;</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2 列 Bento 核心指标网格 (6 张卡片) -->
+          <div class="grid grid-cols-2 gap-3">
+
+            <!-- 1. 用药打卡 (卡片内直接一键打卡!) -->
+            <div class="squircle-card p-3.5 flex flex-col justify-between h-[152px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(255,45,85,0.12); color: var(--cat-meds);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">用药打卡</span>
+                </div>
+                <span id="bentoMedCount" class="text-[11.5px] font-semibold tabular-nums" style="color: var(--cat-meds);">2/3 已服</span>
+              </div>
+
+              <div>
+                <div id="bentoMedNext" class="text-[13px] font-medium truncate mb-2">晚间 · 维生素 D3</div>
+                <button id="bentoMedBtn" onclick="quickCheckNextMed()" class="w-full py-2 rounded-xl text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition active:scale-95" style="background: rgba(255,45,85,0.12); color: var(--cat-meds);">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>一键打卡</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. 昨晚作息 -->
+            <div onclick="openDetail('sleep')" class="squircle-card pressable p-3.5 flex flex-col justify-between h-[152px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(48,176,199,0.14); color: var(--cat-sleep);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12.5A2.5 2.5 0 0 1 4.5 10H19.5A2.5 2.5 0 0 1 22 12.5V18h-2v-2H4v2H2v-5.5zM5 9V6.5A1.5 1.5 0 0 1 6.5 5h4A1.5 1.5 0 0 1 12 6.5V9H5z"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">昨晚作息</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="rounded-num text-[22px] font-bold leading-tight">7<span class="text-[13px] font-medium mx-0.5" style="color: var(--ios-text-secondary);">h</span>28<span class="text-[13px] font-medium ml-0.5" style="color: var(--ios-text-secondary);">m</span></div>
+                <!-- 青蓝卧床水平时间条 -->
+                <div class="w-full h-2 rounded-full mt-2.5 overflow-hidden relative" style="background: var(--ios-pill-bg);">
+                  <div class="absolute top-0 bottom-0 left-[14%] right-[12%] rounded-full" style="background: var(--cat-sleep);"></div>
+                </div>
+                <div class="flex justify-between text-[10.5px] mt-1 tabular-nums" style="color: var(--ios-text-secondary);">
+                  <span>23:32</span>
+                  <span>07:00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 体重与 BMI -->
+            <div onclick="openDetail('weight')" class="squircle-card pressable p-3.5 flex flex-col justify-between h-[156px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(175,82,222,0.14); color: var(--cat-body);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 12l2.5-3"/><path d="M8 10a4 4 0 0 1 8 0"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">体重 BMI</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-baseline gap-1">
+                  <span id="bentoWeightVal" class="rounded-num text-[23px] font-bold leading-none">63.4</span>
+                  <span class="text-[11px]" style="color: var(--ios-text-secondary);">kg</span>
+                </div>
+                <div id="bentoBmiLabel" class="text-[11px] font-medium mt-0.5 text-[#34C759]">BMI 21.4 · 正常</div>
+                <!-- 迷你紫色趋势线 + 5色小条 -->
+                <svg class="w-full h-7 mt-1 overflow-visible" viewBox="0 0 120 26">
+                  <path d="M2 10 C 28 11, 56 15, 84 18 C 98 19, 108 18, 116 17" fill="none" stroke="#AF52DE" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="116" cy="17" r="2.8" fill="#AF52DE"/>
+                </svg>
+                <div class="flex gap-0.5 h-1 mt-1">
+                  <span class="flex-1 rounded-full bg-[#38A1FF]/60"></span>
+                  <span class="flex-1 rounded-full bg-[#34C759]"></span>
+                  <span class="flex-1 rounded-full bg-[#FFCC00]/60"></span>
+                  <span class="flex-1 rounded-full bg-[#FF9500]/60"></span>
+                  <span class="flex-1 rounded-full bg-[#FF3B30]/60"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. 心理状态 -->
+            <div onclick="openMindSheet()" class="squircle-card pressable p-3.5 flex flex-col justify-between h-[156px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(88,86,214,0.14); color: var(--cat-mind);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c1.8 0 3.2 2.4 3.2 4.6 1.9-1.1 4.5-.8 5.4.8.9 1.6-.4 3.9-2.2 5 1.8 1.1 3.1 3.4 2.2 5-.9 1.6-3.5 1.9-5.4.8 0 2.2-1.4 4.6-3.2 4.6s-3.2-2.4-3.2-4.6c-1.9 1.1-4.5.8-5.4-.8-.9-1.6.4-3.9 2.2-5-1.8-1.1-3.1-3.4-2.2-5 .9-1.6 3.5-1.9 5.4-.8 0-2.2 1.4-4.6 3.2-4.6z"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">心理状态</span>
+                </div>
+              </div>
+
+              <div class="flex items-end justify-between">
+                <div>
+                  <div id="bentoMoodTitle" class="text-[16px] font-bold leading-snug">平静 · 专注</div>
+                  <div id="bentoMoodTime" class="text-[11px] mt-0.5" style="color: var(--ios-text-secondary);">点击记录情绪</div>
+                </div>
+                <!-- 柔和流体光球 -->
+                <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background: radial-gradient(circle, rgba(255,179,71,0.34) 0%, rgba(88,86,214,0.08) 72%);">
+                  <svg class="w-8 h-8" viewBox="0 0 40 40">
+                    <defs>
+                      <linearGradient id="bentoOrbGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#FFB347"/>
+                        <stop offset="100%" stop-color="#FF6B8B"/>
+                      </linearGradient>
+                    </defs>
+                    <g transform="translate(20 20)">
+                      <ellipse rx="13" ry="7" fill="url(#bentoOrbGrad)" opacity="0.58" transform="rotate(0)"/>
+                      <ellipse rx="13" ry="7" fill="url(#bentoOrbGrad)" opacity="0.58" transform="rotate(60)"/>
+                      <ellipse rx="13" ry="7" fill="url(#bentoOrbGrad)" opacity="0.58" transform="rotate(120)"/>
+                      <circle r="4.5" fill="#FFFFFF" opacity="0.8"/>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. 耳机音量 -->
+            <div onclick="openDetail('audio')" class="squircle-card pressable p-3.5 flex flex-col justify-between h-[142px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(0,122,255,0.12); color: var(--cat-audio);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">耳机音量</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-baseline gap-1">
+                  <span class="rounded-num text-[23px] font-bold leading-none">66</span>
+                  <span class="text-[11px]" style="color: var(--ios-text-secondary);">dB · 安全</span>
+                </div>
+                <div class="w-full h-2 rounded-full mt-2.5 relative" style="background: var(--ios-pill-bg);">
+                  <div class="absolute top-0 bottom-0 left-[15%] right-[32%] rounded-full bg-[#007AFF]"></div>
+                  <div class="absolute -top-0.5 -bottom-0.5 left-[78%] w-[1.5px] bg-[#FF3B30]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. 本周运动 (与 Tab 2 运动完成实时联动!) -->
+            <div onclick="openDetail('workouts')" class="squircle-card pressable p-3.5 flex flex-col justify-between h-[142px]">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="soft-icon-badge" style="background: rgba(255,69,58,0.12); color: var(--cat-activity);">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="5" r="2"/><path d="M7 21l3-6 2.5 2 2-5-3.5-2.5L13 7l4 2.5"/></svg>
+                  </span>
+                  <span class="text-[13.5px] font-semibold">本周运动</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-baseline gap-1">
+                  <span id="bentoWeekKm" class="rounded-num text-[23px] font-bold leading-none">18.4</span>
+                  <span class="text-[11px]" style="color: var(--ios-text-secondary);">km</span>
+                </div>
+                <div id="bentoWeekCount" class="text-[11.5px] mt-1 font-medium" style="color: var(--ios-text-secondary);">已完成 3 次训练</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 2: 「运动」(强动 · 消费级运动仪表盘 & 实况 HUD)
+             ================================================================== -->
+        <section id="tab-workout" class="tab-view hidden px-4">
+          <div class="pt-2 pb-3 px-0.5 flex items-center justify-between">
+            <h1 class="text-[34px] font-bold tracking-tight leading-none">运动</h1>
+            <span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold flex items-center gap-1.5" style="background: rgba(52,199,89,0.12); color: #34C759;">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#34C759]"></span>
+              GPS 信号强
+            </span>
+          </div>
+
+          <!-- 运动模式选择胶囊 -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-3.5 pb-0.5" id="sportModePills">
+            <button onclick="selectSportMode('户外跑步', true, this)" class="sport-pill px-3.5 py-1.5 rounded-full text-[13.5px] font-semibold shrink-0 transition text-white" style="background: var(--cat-activity);">户外跑步</button>
+            <button onclick="selectSportMode('户外健走', true, this)" class="sport-pill px-3.5 py-1.5 rounded-full text-[13.5px] font-medium shrink-0 transition" style="background: var(--ios-pill-bg); color: var(--ios-text);">户外健走</button>
+            <button onclick="selectSportMode('户外骑行', true, this)" class="sport-pill px-3.5 py-1.5 rounded-full text-[13.5px] font-medium shrink-0 transition" style="background: var(--ios-pill-bg); color: var(--ios-text);">户外骑行</button>
+            <button onclick="selectSportMode('室内计时', false, this)" class="sport-pill px-3.5 py-1.5 rounded-full text-[13.5px] font-medium shrink-0 transition" style="background: var(--ios-pill-bg); color: var(--ios-text);">室内计时</button>
+          </div>
+
+          <!-- 紧凑 3 列本周运动数据条 -->
+          <div class="squircle-card px-4 py-3 mb-3.5 grid grid-cols-3 text-center">
+            <div>
+              <div id="stripWeekKm" class="rounded-num text-[19px] font-bold">18.4</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">本周里程 (km)</div>
+            </div>
+            <div class="border-x" style="border-color: var(--ios-hairline);">
+              <div id="stripWeekCount" class="rounded-num text-[19px] font-bold">3</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">本周次数</div>
+            </div>
+            <div>
+              <div id="stripWeekMin" class="rounded-num text-[19px] font-bold">112</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">累计时长 (分)</div>
+            </div>
+          </div>
+
+          <!-- 视觉主舞台：户外矢量地图 OR 室内计时预设 -->
+          <div id="outdoorMapStage" class="squircle-card overflow-hidden relative h-[286px] mb-3.5">
+            <svg class="w-full h-full object-cover" viewBox="0 0 360 286" preserveAspectRatio="xMidYMid slice">
+              <rect width="360" height="286" fill="var(--map-bg)"/>
+              <path d="M16 16 L158 16 L142 118 L16 106 Z" fill="var(--map-park)"/>
+              <path d="M224 142 L348 134 L348 270 L236 272 Z" fill="var(--map-park)"/>
+              <path d="M240 20 C 295 14, 340 40, 346 92 C 308 106, 265 98, 232 72 Z" fill="var(--map-water)"/>
+              <path d="M0 114 L360 128" stroke="var(--map-road)" stroke-width="10" fill="none"/>
+              <path d="M168 0 L150 286" stroke="var(--map-road)" stroke-width="11" fill="none"/>
+              <path d="M226 0 L242 286" stroke="var(--map-road)" stroke-width="7" fill="none"/>
+              <path d="M0 204 L360 192" stroke="var(--map-road)" stroke-width="8" fill="none"/>
+              <!-- 推荐路线预览 -->
+              <path d="M56 174 C 90 158, 122 146, 158 130 C 194 114, 214 88, 264 84" stroke="#FF453A" stroke-width="3.5" stroke-dasharray="6 5" stroke-linecap="round" fill="none"/>
+              <!-- GPS 蓝点 -->
+              <circle cx="158" cy="130" r="10" fill="#007AFF" class="gps-pulse"/>
+              <circle cx="158" cy="130" r="7" fill="#FFFFFF"/>
+              <circle cx="158" cy="130" r="4.5" fill="#007AFF"/>
+            </svg>
+            <div class="absolute top-3 left-3 px-3 py-1.5 rounded-full text-[11.5px] font-semibold liquid-glass">
+              纯手机 GPS · 海拔 +14m
+            </div>
+          </div>
+
+          <!-- 室内计时预设区 (切换室内计时显示) -->
+          <div id="indoorPresetStage" class="hidden space-y-2.5 mb-3.5">
+            <div onclick="selectIndoorPreset(this, '核心拉伸 15分')" class="indoor-preset squircle-card p-4 flex items-center justify-between cursor-pointer ring-2 ring-[#FF453A]">
+              <div>
+                <div class="text-[15.5px] font-bold">核心拉伸 15分</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--ios-text-secondary);">低强度柔韧恢复 · 适合睡前或跑后</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background: rgba(255,69,58,0.12); color: var(--cat-activity);">已选</span>
+            </div>
+            <div onclick="selectIndoorPreset(this, 'HIIT 燃脂 20分')" class="indoor-preset squircle-card p-4 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-[15.5px] font-bold">HIIT 燃脂 20分</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--ios-text-secondary);">间歇高强度徒手训练 · 居家高效</div>
+              </div>
+              <span class="text-xs" style="color: var(--ios-text-secondary);">20 min</span>
+            </div>
+            <div onclick="selectIndoorPreset(this, '自由计时')" class="indoor-preset squircle-card p-4 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-[15.5px] font-bold">自由计时</div>
+                <div class="text-[12px] mt-0.5" style="color: var(--ios-text-secondary);">开放时长 · 适合跳绳、瑜伽或力量</div>
+              </div>
+              <span class="text-xs" style="color: var(--ios-text-secondary);">不限时</span>
+            </div>
+          </div>
+
+          <!-- 底部操作台：目标选择 + 78px 饱满圆形 GO 按钮 -->
+          <div class="squircle-card p-4 flex flex-col items-center">
+            <div class="flex items-center gap-2 mb-4 flex-wrap justify-center" id="goalPills">
+              <button onclick="selectGoal(this, '自由目标')" class="goal-pill px-3 py-1 rounded-full text-[12px] font-semibold transition text-white bg-[#1C1C1E]">自由目标</button>
+              <button onclick="selectGoal(this, '3 公里')" class="goal-pill px-3 py-1 rounded-full text-[12px] font-medium transition" style="background: var(--ios-pill-bg); color: var(--ios-text-secondary);">3 公里</button>
+              <button onclick="selectGoal(this, '5 公里')" class="goal-pill px-3 py-1 rounded-full text-[12px] font-medium transition" style="background: var(--ios-pill-bg); color: var(--ios-text-secondary);">5 公里</button>
+              <button onclick="selectGoal(this, '20 分钟')" class="goal-pill px-3 py-1 rounded-full text-[12px] font-medium transition" style="background: var(--ios-pill-bg); color: var(--ios-text-secondary);">20 分钟</button>
+            </div>
+
+            <button onclick="startWorkoutCountdown()" class="w-[78px] h-[78px] rounded-full text-white font-extrabold text-[24px] tracking-wide flex items-center justify-center shadow-[0_10px_26px_rgba(255,69,58,0.42)] active:scale-90 transition" style="background: var(--cat-activity-grad);">
+              GO
+            </button>
+            <div class="text-[11.5px] mt-2.5" style="color: var(--ios-text-secondary);">点击开始 <span id="goSummaryLabel">户外跑步 · 自由目标</span></div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 3: 「档案」(极静 · Apple Health 临床编辑风)
+             ================================================================== -->
+        <section id="tab-archive" class="tab-view hidden px-4">
+          <div class="pt-2 pb-4 px-0.5">
+            <h1 class="text-[34px] font-bold tracking-tight leading-none">档案</h1>
+          </div>
+
+          <!-- Section 1: 趋势提要 (自然语言结论前置 + 克制迷你图) -->
+          <div class="px-1 mb-2.5">
+            <h2 class="text-[20px] font-bold tracking-tight">趋势提要</h2>
+          </div>
+
+          <div class="space-y-3 mb-7">
+            <!-- 提要 1: 步数趋势 -->
+            <div onclick="openDetail('steps')" class="clinical-card pressable p-4">
+              <div class="flex items-center gap-1.5 text-[13px] font-semibold mb-1.5" style="color: var(--cat-activity);">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.2c.4 2.7-1 4.8-2.4 6.2-1.2 1.2-2.1 2.3-2.1 4.1 0 1.8 1.3 3.2 3 3.2 2.1 0 3.5-1.7 3.5-4.1 0-1.1-.3-2.2-.8-3.1 2.6 1.5 4.3 4.3 4.3 7.4 0 4.3-3.4 7.6-7.7 7.6-4.1 0-7.3-3.1-7.3-7.3 0-3.3 1.7-5.8 3.9-8 1.8-1.8 3.6-3.7 5.6-6z"/></svg>
+                <span>步数趋势</span>
+              </div>
+              <p class="text-[15px] font-medium leading-snug mb-3.5">过去 7 天你的日均步数较上周提升 14%，午后步行明显增多。</p>
+              <div class="space-y-2">
+                <div>
+                  <div class="flex justify-between text-[12.5px] mb-1">
+                    <span class="font-semibold" style="color: var(--cat-activity);">过去 7 天</span>
+                    <span class="rounded-num font-bold">8,420 步/天</span>
+                  </div>
+                  <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--ios-pill-bg);">
+                    <div class="h-full rounded-full" style="width: 84%; background: var(--cat-activity);"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[12.5px] mb-1" style="color: var(--ios-text-secondary);">
+                    <span>上一周</span>
+                    <span class="rounded-num font-semibold">7,380 步/天</span>
+                  </div>
+                  <div class="h-2.5 rounded-full overflow-hidden" style="background: var(--ios-pill-bg);">
+                    <div class="h-full rounded-full" style="width: 72%; background: var(--ios-text-tertiary);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 提要 2: 作息规律 -->
+            <div onclick="openDetail('sleep')" class="clinical-card pressable p-4">
+              <div class="flex items-center gap-1.5 text-[13px] font-semibold mb-1.5" style="color: var(--cat-sleep);">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12.5A2.5 2.5 0 0 1 4.5 10H19.5A2.5 2.5 0 0 1 22 12.5V18h-2v-2H4v2H2v-5.5zM5 9V6.5A1.5 1.5 0 0 1 6.5 5h4A1.5 1.5 0 0 1 12 6.5V9H5z"/></svg>
+                <span>作息规律</span>
+              </div>
+              <p class="text-[15px] font-medium leading-snug mb-3">你的作息连续 5 天保持规律，入睡时间波动小于 25 分钟。</p>
+              <div class="flex items-end justify-between h-8 px-1">
+                <span class="w-2.5 h-6 rounded-full" style="background: var(--cat-sleep); opacity: 0.45;"></span>
+                <span class="w-2.5 h-7 rounded-full" style="background: var(--cat-sleep); opacity: 0.65;"></span>
+                <span class="w-2.5 h-6 rounded-full" style="background: var(--cat-sleep); opacity: 0.75;"></span>
+                <span class="w-2.5 h-7 rounded-full" style="background: var(--cat-sleep); opacity: 0.85;"></span>
+                <span class="w-2.5 h-8 rounded-full" style="background: var(--cat-sleep);"></span>
+                <span class="w-2.5 h-7 rounded-full" style="background: var(--cat-sleep);"></span>
+                <span class="w-2.5 h-7 rounded-full" style="background: var(--cat-sleep);"></span>
+              </div>
+            </div>
+
+            <!-- 提要 3: 步行稳定性 -->
+            <div class="clinical-card p-4">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[13px] font-semibold text-[#FF9500]">步行稳定性</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold" style="background: rgba(52,199,89,0.14); color: #34C759;">正常</span>
+              </div>
+              <p class="text-[14px] leading-relaxed" style="color: var(--ios-text-secondary);">将手机放入口袋日常行走时，系统会自动通过加速度计评估你的步态平衡与稳定性。</p>
+            </div>
+          </div>
+
+          <!-- Section 2: 健康分类与档案 (Inset Grouped 单列分组列表) -->
+          <div class="px-1 mb-2.5">
+            <h2 class="text-[20px] font-bold tracking-tight">健康分类与档案</h2>
+          </div>
+
+          <div class="clinical-card px-4 mb-6">
+            <div onclick="openDetail('steps')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-activity);" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2.2c.4 2.7-1 4.8-2.4 6.2-1.2 1.2-2.1 2.3-2.1 4.1 0 1.8 1.3 3.2 3 3.2 2.1 0 3.5-1.7 3.5-4.1 0-1.1-.3-2.2-.8-3.1 2.6 1.5 4.3 4.3 4.3 7.4 0 4.3-3.4 7.6-7.7 7.6-4.1 0-7.3-3.1-7.3-7.3 0-3.3 1.7-5.8 3.9-8 1.8-1.8 3.6-3.7 5.6-6z"/></svg>
+                <span class="text-[16px]">步数与行动能力</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('sleep')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-sleep);" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12.5A2.5 2.5 0 0 1 4.5 10H19.5A2.5 2.5 0 0 1 22 12.5V18h-2v-2H4v2H2v-5.5zM5 9V6.5A1.5 1.5 0 0 1 6.5 5h4A1.5 1.5 0 0 1 12 6.5V9H5z"/></svg>
+                <span class="text-[16px]">作息规律（卧床时间）</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('weight')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-body);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 12l2.5-3"/></svg>
+                <span class="text-[16px]">体重与 BMI 评估</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('audio')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-audio);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
+                <span class="text-[16px]">耳机音频音量</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('workouts')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-activity);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="5" r="2"/><path d="M7 21l3-6 2.5 2 2-5-3.5-2.5L13 7l4 2.5"/></svg>
+                <div>
+                  <div class="text-[16px]">运动记录档案</div>
+                  <div id="archiveWorkoutSub" class="text-[12px]" style="color: var(--ios-text-secondary);">共 3 条记录 · 最新：户外跑步 5.20 km</div>
+                </div>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('meds')" class="py-3.5 flex items-center justify-between cursor-pointer hairline-b">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-meds);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/></svg>
+                <span class="text-[16px]">用药清单管理</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+
+            <div onclick="openDetail('logs')" class="py-3.5 flex items-center justify-between cursor-pointer">
+              <div class="flex items-center gap-3">
+                <svg class="w-5 h-5" style="color: var(--cat-mind);" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c1.8 0 3.2 2.4 3.2 4.6 1.9-1.1 4.5-.8 5.4.8.9 1.6-.4 3.9-2.2 5 1.8 1.1 3.1 3.4 2.2 5-.9 1.6-3.5 1.9-5.4.8 0 2.2-1.4 4.6-3.2 4.6s-3.2-2.4-3.2-4.6c-1.9 1.1-4.5.8-5.4-.8-.9-1.6.4-3.9 2.2-5-1.8-1.1-3.1-3.4-2.2-5 .9-1.6 3.5-1.9 5.4-.8 0-2.2 1.4-4.6 3.2-4.6z"/></svg>
+                <span class="text-[16px]">心理状态与症状日志</span>
+              </div>
+              <svg class="w-4 h-4 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ====================================================================
+           底部渐隐 + iOS 26+ Liquid Glass 悬浮胶囊底栏 + 独立 `+` 快捷记录圆钮
+           ==================================================================== -->
+      <div class="bottom-fade-mask"></div>
+      <div class="absolute bottom-6 left-4 right-4 flex items-center justify-between gap-3 z-40">
+        <nav class="liquid-glass flex-1 h-[58px] rounded-full px-2 grid grid-cols-3 items-center">
+          <button onclick="switchTab('today')" data-tab="today" class="glass-tab flex flex-col items-center justify-center h-[46px] rounded-full transition text-[#007AFF]" style="background: rgba(0, 122, 255, 0.12);">
+            <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>
+            <span class="text-[10px] font-semibold">今日</span>
+          </button>
+
+          <button onclick="switchTab('workout')" data-tab="workout" class="glass-tab flex flex-col items-center justify-center h-[46px] rounded-full transition" style="color: var(--ios-text-secondary);">
+            <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="5" r="2"/><path d="M7 21l3-6 2.5 2 2-5-3.5-2.5L13 7l4 2.5"/></svg>
+            <span class="text-[10px] font-medium">运动</span>
+          </button>
+
+          <button onclick="switchTab('archive')" data-tab="archive" class="glass-tab flex flex-col items-center justify-center h-[46px] rounded-full transition" style="color: var(--ios-text-secondary);">
+            <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="text-[10px] font-medium">档案</span>
+          </button>
+        </nav>
+
+        <!-- 独立圆形 Liquid Glass `+` 快捷记录按钮 -->
+        <button onclick="openQuickLogSheet()" class="liquid-glass w-[58px] h-[58px] rounded-full flex items-center justify-center shrink-0 active:scale-90 transition" style="color: var(--ios-text);" title="快捷记录">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <!-- ====================================================================
+           临床级滑入式详情页 (Push Detail View)
+           ==================================================================== -->
+      <div id="detailPage" class="ios-push-page">
+        <div class="pt-[52px] h-[98px] px-3 flex items-center justify-between shrink-0 hairline-b" style="background: var(--ios-nav-blur); backdrop-filter: blur(22px);">
+          <button onclick="closeDetail()" class="flex items-center gap-0.5 text-[#007AFF] text-[16px] active:opacity-60">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>返回</span>
+          </button>
+          <span id="detailNavTitle" class="text-[17px] font-semibold">详情</span>
+          <button id="detailRightBtn" onclick="handleDetailRightAction()" class="text-[#007AFF] text-[15px] pr-1 active:opacity-60 hidden">添加数据</button>
+        </div>
+
+        <div id="detailBody" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-12">
+          <!-- 图表型详情区 -->
+          <div id="detailChartBlock">
+            <div class="ios-segmented grid-cols-4 mb-4">
+              <div class="ios-seg-indicator" id="detailSegIndicator" style="width: calc(25% - 2px);"></div>
+              <div onclick="setDetailRange(0)" class="ios-seg-btn">日</div>
+              <div onclick="setDetailRange(1)" class="ios-seg-btn">周</div>
+              <div onclick="setDetailRange(2)" class="ios-seg-btn">月</div>
+              <div onclick="setDetailRange(3)" class="ios-seg-btn">6个月</div>
+            </div>
+
+            <div class="px-1 mb-3">
+              <div id="detailReadoutLabel" class="text-[12px] font-semibold uppercase tracking-wide" style="color: var(--ios-text-secondary);">日均</div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="detailReadoutValue" class="rounded-num text-[32px] font-bold leading-tight">--</span>
+                <span id="detailReadoutUnit" class="text-[15px] font-medium" style="color: var(--ios-text-secondary);"></span>
+              </div>
+              <div id="detailReadoutSub" class="text-[13px]" style="color: var(--ios-text-secondary);">拖动图表可查看精确数值</div>
+            </div>
+
+            <div class="clinical-card p-3.5 mb-4 select-none">
+              <svg id="detailChartSvg" class="w-full h-[215px] touch-none cursor-crosshair" viewBox="0 0 340 215"></svg>
+            </div>
+          </div>
+
+          <!-- 详情页专属扩展内容区 -->
+          <div id="detailExtraArea" class="space-y-3.5"></div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           全屏运动流：1. 倒计时遮罩 (3 -> 2 -> 1)
+           ==================================================================== -->
+      <div id="countdownOverlay" class="hidden absolute inset-0 z-70 flex flex-col items-center justify-center" style="background: var(--ios-bg);">
+        <div id="countdownNum" class="rounded-num text-[132px] font-black leading-none">3</div>
+        <div id="countdownSub" class="text-[14px] mt-5 font-medium" style="color: var(--ios-text-secondary);">准备开始户外跑步...</div>
+      </div>
+
+      <!-- ====================================================================
+           全屏运动流：2. 实况 HUD (单手高对比 + 长按结束防误触)
+           ==================================================================== -->
+      <div id="liveHudOverlay" class="hidden absolute inset-0 z-70 flex flex-col" style="background: var(--map-bg);">
+        <!-- 上半区 50%：实时地图 OR 室内计时环 -->
+        <div class="relative h-[50%] w-full overflow-hidden">
+          <!-- 户外地图 -->
+          <svg id="liveMapSvg" class="w-full h-full object-cover" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice">
+            <rect width="390" height="420" fill="var(--map-bg)"/>
+            <path d="M18 30 L176 30 L162 172 L18 160 Z" fill="var(--map-park)"/>
+            <path d="M236 196 L375 186 L375 390 L248 394 Z" fill="var(--map-park)"/>
+            <path d="M248 36 C 310 30, 360 64, 368 130 C 325 144, 275 134, 240 100 Z" fill="var(--map-water)"/>
+            <path d="M0 176 L390 192" stroke="var(--map-road)" stroke-width="12" fill="none"/>
+            <path d="M178 0 L158 420" stroke="var(--map-road)" stroke-width="12" fill="none"/>
+            <path id="liveRoutePath" d="M84 316 C 110 276, 146 250, 170 214 C 194 178, 220 144, 274 130" fill="none" stroke="#FF453A" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="290" stroke-dashoffset="260" style="transition: stroke-dashoffset 0.8s linear;"/>
+            <circle cx="170" cy="214" r="12" fill="#FF453A" class="gps-pulse"/>
+            <circle cx="170" cy="214" r="7.5" fill="#FFFFFF"/>
+            <circle cx="170" cy="214" r="5" fill="#FF453A"/>
+          </svg>
+
+          <!-- 室内计时呼吸环 -->
+          <div id="liveIndoorRing" class="hidden w-full h-full flex flex-col items-center justify-center pt-10" style="background: var(--ios-bg);">
+            <div class="relative w-44 h-44 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="76" fill="none" stroke="var(--ios-pill-bg)" stroke-width="10"/>
+                <circle id="indoorProgressCircle" cx="90" cy="90" r="76" fill="none" stroke="#FF453A" stroke-width="10" stroke-linecap="round" stroke-dasharray="477.5" stroke-dashoffset="420" style="transition: stroke-dashoffset 0.9s linear;"/>
+              </svg>
+              <div class="absolute text-center">
+                <div class="text-[12px] font-semibold" style="color: var(--cat-activity);">室内训练中</div>
+                <div id="indoorPresetTitle" class="text-[15px] font-bold mt-1">核心拉伸 15分</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="absolute top-14 left-4 right-4 flex items-center justify-between">
+            <div class="liquid-glass px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#34C759]"></span>
+              <span id="liveModeBadge">户外跑步 · 进行中</span>
+            </div>
+            <div class="liquid-glass px-3 py-1.5 rounded-full text-xs font-semibold tabular-nums">
+              爬升 +<span id="liveElev">12</span> m
+            </div>
+          </div>
+        </div>
+
+        <!-- 下半区 50%：高对比大数字抽屉 -->
+        <div class="h-[50%] rounded-t-[30px] -mt-6 relative z-10 px-6 pt-5 pb-8 flex flex-col justify-between shadow-[0_-10px_30px_rgba(0,0,0,0.08)]" style="background: var(--ios-card);">
+          <div class="w-10 h-1 rounded-full mx-auto" style="background: var(--ios-hairline);"></div>
+
+          <div>
+            <div class="text-[12px] font-semibold" style="color: var(--ios-text-secondary);">实时里程</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="liveDist" class="rounded-num text-[54px] font-extrabold leading-none tracking-tight">0.00</span>
+              <span class="text-[15px] font-medium" style="color: var(--ios-text-secondary);">公里</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 py-3 hairline-t hairline-b tabular-nums">
+            <div>
+              <div id="liveTime" class="rounded-num text-[21px] font-bold">00:00:00</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">时长</div>
+            </div>
+            <div>
+              <div id="livePace" class="rounded-num text-[21px] font-bold">5'38"</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">配速 (/km)</div>
+            </div>
+            <div>
+              <div id="liveSteps" class="rounded-num text-[21px] font-bold">0</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">手机步数</div>
+            </div>
+          </div>
+
+          <!-- 暂停/继续 + 长按结束防误触按钮 -->
+          <div class="flex items-center justify-center gap-10 pt-1">
+            <div class="flex flex-col items-center gap-1.5">
+              <button onclick="togglePauseLive()" class="w-[68px] h-[68px] rounded-full bg-[#34C759] text-white flex items-center justify-center shadow-[0_8px_22px_rgba(52,199,89,0.34)] active:scale-90 transition">
+                <svg id="livePauseIcon" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1.5"/>
+                  <rect x="14" y="5" width="4" height="14" rx="1.5"/>
+                </svg>
+              </button>
+              <span id="livePauseLabel" class="text-[11px] font-medium" style="color: var(--ios-text-secondary);">暂停</span>
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5">
+              <button
+                onmousedown="startHoldStop()" onmouseup="cancelHoldStop()" onmouseleave="cancelHoldStop()"
+                ontouchstart="event.preventDefault(); startHoldStop()" ontouchend="cancelHoldStop()" ontouchcancel="cancelHoldStop()"
+                class="relative w-[68px] h-[68px] rounded-full bg-[#FF3B30] text-white flex items-center justify-center shadow-[0_8px_22px_rgba(255,59,48,0.34)] active:scale-95 transition select-none">
+                <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 68 68">
+                  <circle id="holdRing" cx="34" cy="34" r="31" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-dasharray="194.78" stroke-dashoffset="194.78" stroke-linecap="round"/>
+                </svg>
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+              </button>
+              <span class="text-[11px] font-medium" style="color: var(--ios-text-secondary);">长按结束</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           全屏运动流：3. 运动完成结算弹窗 (保存并同步至三页)
+           ==================================================================== -->
+      <div id="workoutSummaryOverlay" class="hidden absolute inset-0 z-75 flex items-center justify-center p-5" style="background: rgba(0,0,0,0.48); backdrop-filter: blur(8px);">
+        <div class="squircle-card w-full p-5 shadow-2xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold" style="background: rgba(52,199,89,0.14); color: #34C759;">训练完成</span>
+            <span id="sumSportMode" class="text-[13px] font-medium" style="color: var(--ios-text-secondary);">户外跑步</span>
+          </div>
+
+          <div class="flex items-baseline gap-1.5 mb-4">
+            <span id="sumDist" class="rounded-num text-[44px] font-extrabold leading-none">1.24</span>
+            <span class="text-[15px]" style="color: var(--ios-text-secondary);">公里</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 py-3.5 hairline-t hairline-b mb-4 text-center tabular-nums">
+            <div>
+              <div id="sumDur" class="rounded-num text-[17px] font-bold">00:06:52</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">时长</div>
+            </div>
+            <div>
+              <div id="sumPace" class="rounded-num text-[17px] font-bold">5'32"</div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">平均配速</div>
+            </div>
+            <div>
+              <div id="sumKcal" class="rounded-num text-[17px] font-bold">86</div>
+              <div class="text-[10.5px]" style="color: var(--ios-text-secondary);">千卡 (GPS估算)</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button onclick="discardWorkout()" class="flex-1 py-3 rounded-full text-[15px] font-semibold" style="background: var(--ios-pill-bg); color: var(--ios-text);">放弃</button>
+            <button onclick="saveAndSyncWorkout()" class="flex-[1.6] py-3 rounded-full text-[15px] font-semibold text-white shadow-md active:scale-95 transition" style="background: var(--cat-activity-grad);">保存并同步</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           模态弹窗遮罩
+           ==================================================================== -->
+      <div id="sheetBackdrop" onclick="closeAllSheets()" class="ios-sheet-backdrop"></div>
+
+      <!-- MODAL 1: 快捷记录 Sheet (`+` Liquid Glass 按钮触发) -->
+      <div id="quickLogSheet" class="ios-modal-sheet" style="top: auto; height: 295px; background: var(--ios-bg);">
+        <div class="px-5 pt-4 pb-3 flex items-center justify-between hairline-b" style="background: var(--ios-card);">
+          <span class="text-[16px] font-semibold">快捷记录</span>
+          <button onclick="closeAllSheets()" class="text-[#007AFF] text-[15px]">关闭</button>
+        </div>
+        <div class="p-4 space-y-2.5">
+          <button onclick="closeAllSheets(); openAddWeightSheet();" class="w-full squircle-card p-3.5 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3">
+              <span class="soft-icon-badge" style="background: rgba(175,82,222,0.14); color: var(--cat-body);">⚖️</span>
+              <span class="text-[15.5px] font-medium">记录今日体重</span>
+            </div>
+            <span class="text-xs" style="color: var(--ios-text-secondary);">更新 BMI</span>
+          </button>
+          <button onclick="closeAllSheets(); openMindSheet();" class="w-full squircle-card p-3.5 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3">
+              <span class="soft-icon-badge" style="background: rgba(88,86,214,0.14); color: var(--cat-mind);">✦</span>
+              <span class="text-[15.5px] font-medium">记录心理状态</span>
+            </div>
+            <span class="text-xs" style="color: var(--ios-text-secondary);">流体情绪</span>
+          </button>
+          <button onclick="closeAllSheets(); openDetail('logs');" class="w-full squircle-card p-3.5 flex items-center justify-between active:scale-[0.98] transition">
+            <div class="flex items-center gap-3">
+              <span class="soft-icon-badge" style="background: rgba(255,45,85,0.14); color: var(--cat-meds);">+</span>
+              <span class="text-[15.5px] font-medium">记录日常症状</span>
+            </div>
+            <span class="text-xs" style="color: var(--ios-text-secondary);">写入档案</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL 2: 添加体重 Sheet -->
+      <div id="addWeightSheet" class="ios-modal-sheet" style="top: auto; height: 260px; background: var(--ios-bg);">
+        <div class="px-5 pt-4 pb-3 flex items-center justify-between hairline-b" style="background: var(--ios-card);">
+          <button onclick="closeAllSheets()" class="text-[#007AFF] text-[15px]">取消</button>
+          <span class="text-[16px] font-semibold">添加体重</span>
+          <button onclick="saveManualWeight()" class="text-[#007AFF] text-[15px] font-semibold">存储</button>
+        </div>
+        <div class="p-4">
+          <div class="clinical-card px-4">
+            <div class="py-3.5 flex items-center justify-between hairline-b">
+              <span class="text-[15px]">日期</span>
+              <span class="text-[15px]" style="color: var(--ios-text-secondary);">2026年12月6日</span>
+            </div>
+            <div class="py-3.5 flex items-center justify-between">
+              <span class="text-[15px]">体重 (公斤)</span>
+              <input id="manualWeightInput" type="number" step="0.1" min="25" max="250" value="63.1" class="w-24 text-right font-bold text-[19px] bg-transparent outline-none tabular-nums" style="color: var(--cat-body);" />
+            </div>
+          </div>
+          <p class="text-[12px] px-2 mt-2.5" style="color: var(--ios-text-secondary);">存储后将同步刷新「今日」Bento 卡片与「档案」BMI 评估条。</p>
+        </div>
+      </div>
+
+      <!-- MODAL 3: 心理状态流体交互页 (State of Mind) -->
+      <div id="mindSheet" class="ios-modal-sheet text-white" style="background: linear-gradient(160deg, #4A3459 0%, #8C4A5E 55%, #B86B4B 100%); transition: transform 0.4s cubic-bezier(0.32,0.72,0,1), background 0.5s ease;">
+        <div class="px-5 pt-4 pb-2 flex items-center justify-between shrink-0">
+          <button onclick="closeAllSheets()" class="text-[15px] text-white/80 font-medium">取消</button>
+          <span class="text-[15px] font-semibold tracking-wide">记录心理状态</span>
+          <span class="w-8"></span>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-between px-6 pt-2 pb-8 overflow-y-auto no-scrollbar">
+          <div class="text-center">
+            <h2 class="text-[21px] font-bold tracking-tight">选择你此刻的感受</h2>
+            <p class="text-[12.5px] text-white/70 mt-0.5">拖动滑块，感受色彩与形态的流动</p>
+          </div>
+
+          <div class="relative w-52 h-52 flex items-center justify-center shrink-0">
+            <svg id="organicMindSvg" class="w-full h-full organic-breathe overflow-visible" viewBox="-120 -120 240 240"></svg>
+          </div>
+
+          <div class="w-full">
+            <div id="moodLevelLabel" class="text-center text-[24px] font-bold tracking-tight mb-3">愉快</div>
+            <div class="px-1 mb-1.5">
+              <input id="moodSlider" type="range" min="0" max="6" step="1" value="5" oninput="updateMoodVisual(this.value)" class="mood-slider" />
+            </div>
+            <div class="flex justify-between text-[11px] text-white/70 mb-4 px-0.5">
+              <span>非常不愉快</span>
+              <span>中立</span>
+              <span>非常愉快</span>
+            </div>
+
+            <div id="emotionChips" class="flex flex-wrap gap-2 justify-center mb-5"></div>
+
+            <button onclick="saveMindState()" class="w-full py-3.5 rounded-full bg-white text-[#1C1C1E] font-semibold text-[16px] shadow-lg active:scale-[0.98] transition">
+              完成并同步
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Home Indicator -->
+      <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] rounded-full z-65 pointer-events-none" style="background: var(--ios-text); opacity: 0.24;"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 全局统一应用状态 (实现三页实时联动)
+    // =========================================================================
+    const state = {
+      todaySteps: 7842,
+      todayDistKm: 5.62,
+      heightM: 1.72,
+      weightPoints: [
+        { t: '11/12', v: 64.2 },
+        { t: '11/18', v: 64.0 },
+        { t: '11/24', v: 63.8 },
+        { t: '11/30', v: 63.6 },
+        { t: '12/03', v: 63.5 },
+        { t: '昨天',  v: 63.4 }
+      ],
+      meds: [
+        { id: 1, name: '复合维生素 B', time: '08:30', taken: true },
+        { id: 2, name: '叶黄素 20mg', time: '12:30', taken: true },
+        { id: 3, name: '维生素 D3 1000IU', time: '20:00', taken: false }
+      ],
+      workouts: [
+        { mode: '户外跑步', dist: 5.20, durMin: 29, pace: "5'34\"", kcal: 342, date: '12月5日 18:10' },
+        { mode: '户外健走', dist: 4.80, durMin: 46, pace: "9'35\"", kcal: 218, date: '12月3日 20:05' },
+        { mode: '户外骑行', dist: 8.40, durMin: 37, pace: "4'24\"", kcal: 295, date: '12月1日 07:30' }
+      ],
+      logs: [
+        { type: 'mood', title: '愉快 · 平静', time: '今天 10:15' },
+        { type: 'symptom', title: '轻微疲劳', time: '昨天 22:30' }
+      ],
+      showSleepTarget: true
+    };
+
+    // =========================================================================
+    // 2. 浅色 / 深色模式 & Toast
+    // =========================================================================
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
+      document.getElementById('themeLabel').textContent = isDark ? '深色' : '浅色';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('iosToast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // =========================================================================
+    // 3. 折叠大标题 & 底部 Tab 切换
+    // =========================================================================
+    const mainScroll = document.getElementById('mainScroll');
+    const stickyHeader = document.getElementById('stickyHeader');
+    const stickyTitle = document.getElementById('stickyTitle');
+    const tabTitles = { today: '今日', workout: '运动', archive: '档案' };
+
+    mainScroll.addEventListener('scroll', () => {
+      stickyHeader.classList.toggle('scrolled', mainScroll.scrollTop > 38);
+    });
+
+    function switchTab(tab) {
+      closeDetail();
+      closeAllSheets();
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      stickyTitle.textContent = tabTitles[tab];
+      mainScroll.scrollTop = 0;
+      stickyHeader.classList.remove('scrolled');
+
+      document.querySelectorAll('.glass-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        const activeColor = tab === 'workout' ? '#FF453A' : '#007AFF';
+        const activeBg = tab === 'workout' ? 'rgba(255,69,58,0.12)' : 'rgba(0,122,255,0.12)';
+        btn.style.color = active ? activeColor : 'var(--ios-text-secondary)';
+        btn.style.background = active ? activeBg : 'transparent';
+      });
+    }
+
+    function quickJump(target) {
+      if (target === 'weight') { switchTab('archive'); openDetail('weight'); }
+      else if (target === 'mind') { switchTab('today'); openMindSheet(); }
+      else { switchTab(target); }
+    }
+
+    // =========================================================================
+    // 4. 同步渲染三页动态状态
+    // =========================================================================
+    function syncAllUI() {
+      // 今日步数 Hero
+      const pct = Math.min(100, Math.round((state.todaySteps / 10000) * 100));
+      document.getElementById('todayStepsVal').textContent = state.todaySteps.toLocaleString();
+      document.getElementById('todayDistVal').textContent = state.todayDistKm.toFixed(2);
+      document.getElementById('todayStepsPct').textContent = pct + '%';
+      document.getElementById('todayStepsRing').style.strokeDashoffset = 163.36 * (1 - pct / 100);
+
+      // 用药 Bento 卡
+      const doneCount = state.meds.filter(m => m.taken).length;
+      const nextMed = state.meds.find(m => !m.taken);
+      document.getElementById('bentoMedCount').textContent = `${doneCount}/${state.meds.length} 已服`;
+      const btn = document.getElementById('bentoMedBtn');
+      if (nextMed) {
+        document.getElementById('bentoMedNext').textContent = `${nextMed.time} · ${nextMed.name}`;
+        btn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg><span>一键打卡</span>`;
+        btn.style.background = 'rgba(255,45,85,0.12)';
+        btn.style.color = 'var(--cat-meds)';
+      } else {
+        document.getElementById('bentoMedNext').textContent = '今日用药已全部完成';
+        btn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg><span>已全部完成</span>`;
+        btn.style.background = 'rgba(52,199,89,0.14)';
+        btn.style.color = '#34C759';
+      }
+
+      // 体重 & BMI Bento 卡
+      const latestW = state.weightPoints[state.weightPoints.length - 1].v;
+      const bmi = (latestW / (state.heightM * state.heightM)).toFixed(1);
+      const bmiStatus = getBmiStatus(parseFloat(bmi));
+      document.getElementById('bentoWeightVal').textContent = latestW.toFixed(1);
+      document.getElementById('bentoBmiLabel').textContent = `BMI ${bmi} · ${bmiStatus.label}`;
+      document.getElementById('bentoBmiLabel').style.color = bmiStatus.color;
+
+      // 本周运动统计 (Tab 1 Bento + Tab 2 Strip + Tab 3 Archive)
+      const totalKm = state.workouts.reduce((s, w) => s + w.dist, 0);
+      const totalMin = state.workouts.reduce((s, w) => s + w.durMin, 0);
+      document.getElementById('bentoWeekKm').textContent = totalKm.toFixed(1);
+      document.getElementById('bentoWeekCount').textContent = `已完成 ${state.workouts.length} 次训练`;
+      document.getElementById('stripWeekKm').textContent = totalKm.toFixed(1);
+      document.getElementById('stripWeekCount').textContent = state.workouts.length;
+      document.getElementById('stripWeekMin').textContent = totalMin;
+
+      const latestWkt = state.workouts[0];
+      document.getElementById('archiveWorkoutSub').textContent = `共 ${state.workouts.length} 条记录 · 最新：${latestWkt.mode} ${latestWkt.dist.toFixed(2)} km`;
+    }
+
+    function getBmiStatus(bmi) {
+      if (bmi < 18.5) return { label: '偏瘦', color: '#38A1FF', pct: 12 };
+      if (bmi < 24.0) return { label: '正常', color: '#34C759', pct: 32 };
+      if (bmi < 28.0) return { label: '偏胖', color: '#FFCC00', pct: 54 };
+      if (bmi < 32.0) return { label: '肥胖', color: '#FF9500', pct: 74 };
+      return { label: '重度', color: '#FF3B30', pct: 90 };
+    }
+
+    function quickCheckNextMed() {
+      const nextMed = state.meds.find(m => !m.taken);
+      if (!nextMed) {
+        showToast('今日用药已全部打卡完成');
+        return;
+      }
+      nextMed.taken = true;
+      syncAllUI();
+      showToast(`已打卡：${nextMed.name}`);
+    }
+
+    // =========================================================================
+    // 5. Tab 2 运动模式 & 全屏实况 HUD (含长按结束防误触)
+    // =========================================================================
+    let selectedSport = '户外跑步';
+    let isOutdoorSport = true;
+    let selectedGoal = '自由目标';
+    let selectedIndoorPreset = '核心拉伸 15分';
+
+    function selectSportMode(name, outdoor, btn) {
+      selectedSport = name;
+      isOutdoorSport = outdoor;
+      document.querySelectorAll('.sport-pill').forEach(p => {
+        p.style.background = 'var(--ios-pill-bg)';
+        p.style.color = 'var(--ios-text)';
+      });
+      btn.style.background = 'var(--cat-activity)';
+      btn.style.color = '#FFFFFF';
+
+      document.getElementById('outdoorMapStage').classList.toggle('hidden', !outdoor);
+      document.getElementById('indoorPresetStage').classList.toggle('hidden', outdoor);
+      document.getElementById('goSummaryLabel').textContent = `${selectedSport} · ${outdoor ? selectedGoal : selectedIndoorPreset}`;
+    }
+
+    function selectIndoorPreset(card, name) {
+      selectedIndoorPreset = name;
+      document.querySelectorAll('.indoor-preset').forEach(c => c.classList.remove('ring-2', 'ring-[#FF453A]'));
+      card.classList.add('ring-2', 'ring-[#FF453A]');
+      document.getElementById('goSummaryLabel').textContent = `${selectedSport} · ${selectedIndoorPreset}`;
+    }
+
+    function selectGoal(btn, label) {
+      selectedGoal = label;
+      document.querySelectorAll('.goal-pill').forEach(p => {
+        p.className = 'goal-pill px-3 py-1 rounded-full text-[12px] font-medium transition';
+        p.style.background = 'var(--ios-pill-bg)';
+        p.style.color = 'var(--ios-text-secondary)';
+      });
+      btn.className = 'goal-pill px-3 py-1 rounded-full text-[12px] font-semibold transition text-white bg-[#1C1C1E]';
+      btn.style.background = '';
+      btn.style.color = '';
+      document.getElementById('goSummaryLabel').textContent = `${selectedSport} · ${selectedGoal}`;
+    }
+
+    let cdTimer = null, liveTimer = null, livePaused = false;
+    let liveSec = 0, liveDist = 0, liveSteps = 0;
+
+    function startWorkoutCountdown() {
+      const ov = document.getElementById('countdownOverlay');
+      const numEl = document.getElementById('countdownNum');
+      document.getElementById('countdownSub').textContent = `准备开始${selectedSport}...`;
+      ov.classList.remove('hidden');
+
+      let c = 3;
+      const tick = () => {
+        numEl.textContent = c;
+        numEl.classList.remove('count-pop');
+        void numEl.offsetWidth;
+        numEl.classList.add('count-pop');
+        if (c > 1) { c--; cdTimer = setTimeout(tick, 900); }
+        else { cdTimer = setTimeout(() => { ov.classList.add('hidden'); enterLiveHud(); }, 900); }
+      };
+      tick();
+    }
+
+    function enterLiveHud() {
+      livePaused = false;
+      liveSec = 0;
+      liveDist = 0.02;
+      liveSteps = 26;
+      document.getElementById('liveMapSvg').classList.toggle('hidden', !isOutdoorSport);
+      document.getElementById('liveIndoorRing').classList.toggle('hidden', isOutdoorSport);
+      document.getElementById('indoorPresetTitle').textContent = selectedIndoorPreset;
+      document.getElementById('liveModeBadge').textContent = `${selectedSport} · 进行中`;
+      updateLivePauseUI();
+      updateLiveNumbers();
+      document.getElementById('liveHudOverlay').classList.remove('hidden');
+
+      let routeOff = 260;
+      clearInterval(liveTimer);
+      liveTimer = setInterval(() => {
+        if (livePaused) return;
+        liveSec++;
+        liveDist += isOutdoorSport ? 0.0045 : 0.0012;
+        liveSteps += isOutdoorSport ? 3 : 1;
+        routeOff = Math.max(0, routeOff - 4);
+        document.getElementById('liveRoutePath').style.strokeDashoffset = routeOff;
+        document.getElementById('indoorProgressCircle').style.strokeDashoffset = Math.max(0, 420 - liveSec * 6);
+        updateLiveNumbers();
+      }, 1000);
+    }
+
+    function updateLiveNumbers() {
+      document.getElementById('liveDist').textContent = liveDist.toFixed(2);
+      document.getElementById('liveTime').textContent = fmtTime(liveSec);
+      document.getElementById('liveSteps').textContent = liveSteps;
+      document.getElementById('liveElev').textContent = 12 + Math.floor(liveSec / 8);
+    }
+
+    function fmtTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function togglePauseLive() {
+      livePaused = !livePaused;
+      updateLivePauseUI();
+    }
+
+    function updateLivePauseUI() {
+      document.getElementById('livePauseLabel').textContent = livePaused ? '继续' : '暂停';
+      document.getElementById('livePauseIcon').innerHTML = livePaused
+        ? '<polygon points="7,5 20,12 7,19"/>'
+        : '<rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/>';
+    }
+
+    // 长按结束 (0.7s 环形进度条)
+    let holdRaf = null, holdStart = 0;
+    function startHoldStop() {
+      holdStart = performance.now();
+      const ring = document.getElementById('holdRing');
+      const step = (now) => {
+        const p = Math.min(1, (now - holdStart) / 700);
+        ring.style.strokeDashoffset = 194.78 * (1 - p);
+        if (p >= 1) {
+          cancelHoldStop();
+          finishLiveWorkout();
+        } else {
+          holdRaf = requestAnimationFrame(step);
+        }
+      };
+      holdRaf = requestAnimationFrame(step);
+    }
+
+    function cancelHoldStop() {
+      cancelAnimationFrame(holdRaf);
+      document.getElementById('holdRing').style.strokeDashoffset = 194.78;
+    }
+
+    function finishLiveWorkout() {
+      clearInterval(liveTimer);
+      document.getElementById('liveHudOverlay').classList.add('hidden');
+      const finalDist = Math.max(0.25, liveDist);
+      const finalSec = Math.max(45, liveSec);
+      const kcal = Math.round(finalDist * 68);
+      document.getElementById('sumSportMode').textContent = selectedSport;
+      document.getElementById('sumDist').textContent = finalDist.toFixed(2);
+      document.getElementById('sumDur').textContent = fmtTime(finalSec);
+      document.getElementById('sumPace').textContent = isOutdoorSport ? "5'36\"" : "--";
+      document.getElementById('sumKcal').textContent = kcal;
+      document.getElementById('workoutSummaryOverlay').classList.remove('hidden');
+    }
+
+    function discardWorkout() {
+      document.getElementById('workoutSummaryOverlay').classList.add('hidden');
+      showToast('已放弃本次记录');
+    }
+
+    function saveAndSyncWorkout() {
+      const dist = parseFloat(document.getElementById('sumDist').textContent);
+      const kcal = parseInt(document.getElementById('sumKcal').textContent, 10);
+      const durMin = Math.max(1, Math.round(Math.max(60, liveSec) / 60));
+
+      state.workouts.unshift({
+        mode: selectedSport,
+        dist,
+        durMin,
+        pace: isOutdoorSport ? "5'36\"" : '--',
+        kcal,
+        date: '刚刚'
+      });
+      state.todaySteps += Math.max(320, liveSteps);
+      state.todayDistKm += dist;
+
+      document.getElementById('workoutSummaryOverlay').classList.add('hidden');
+      syncAllUI();
+      showToast(`已保存 ${dist.toFixed(2)} km 并同步至「今日」与「档案」`);
+    }
+
+    // =========================================================================
+    // 6. 临床级滑入式详情页 + 鼠标/触摸探针图表
+    // =========================================================================
+    let currentDetail = 'steps';
+    let currentRangeIdx = 1;
+
+    const stepsChartData = [
+      { label: '总计', val: '7,842', sub: '今天 · 手机计步器', max: 2200, bars: [{t:'08时',v:720},{t:'10时',v:1340},{t:'12时',v:1520},{t:'14时',v:880},{t:'16时',v:1260},{t:'18时',v:1640},{t:'20时',v:482}] },
+      { label: '日均', val: '8,420', sub: '过去 7 天', max: 12000, bars: [{t:'周一',v:7820},{t:'周二',v:9140},{t:'周三',v:6850},{t:'周四',v:10240},{t:'周五',v:8910},{t:'周六',v:8140},{t:'周日',v:7842}] },
+      { label: '日均', val: '7,910', sub: '过去 30 天', max: 11000, bars: [{t:'第1周',v:7100},{t:'第2周',v:7650},{t:'第3周',v:8290},{t:'本周',v:8420}] },
+      { label: '日均', val: '7,640', sub: '过去 6 个月', max: 11000, bars: [{t:'7月',v:6900},{t:'8月',v:7200},{t:'9月',v:7800},{t:'10月',v:8100},{t:'11月',v:7720},{t:'12月',v:8420}] }
+    ];
+
+    const sleepChartBars = [
+      { t: '周一', s: 23.4, e: 31.0, bed: '23:24', wake: '07:00', dur: '7h 36m' },
+      { t: '周二', s: 23.5, e: 31.2, bed: '23:30', wake: '07:12', dur: '7h 42m' },
+      { t: '周三', s: 23.2, e: 30.8, bed: '23:12', wake: '06:48', dur: '7h 36m' },
+      { t: '周四', s: 23.6, e: 31.1, bed: '23:36', wake: '07:06', dur: '7h 30m' },
+      { t: '周五', s: 23.4, e: 31.4, bed: '23:24', wake: '07:24', dur: '8h 00m' },
+      { t: '周六', s: 23.7, e: 31.6, bed: '23:42', wake: '07:36', dur: '7h 54m' },
+      { t: '周日', s: 23.53, e: 31.0, bed: '23:32', wake: '07:00', dur: '7h 28m' }
+    ];
+
+    const audioChartBars = [
+      { t: '周一', min: 56, max: 72 },
+      { t: '周二', min: 58, max: 76 },
+      { t: '周三', min: 52, max: 68 },
+      { t: '周四', min: 60, max: 79 },
+      { t: '周五', min: 54, max: 74 },
+      { t: '周六', min: 55, max: 70 },
+      { t: '周日', min: 54, max: 66 }
+    ];
+
+    function openDetail(type) {
+      currentDetail = type;
+      const titles = {
+        steps: '步数与行动能力',
+        sleep: '作息规律（卧床时间）',
+        weight: '体重与 BMI 评估',
+        audio: '耳机音频音量',
+        workouts: '运动记录档案',
+        meds: '用药清单管理',
+        logs: '心理状态与症状日志'
+      };
+      document.getElementById('detailNavTitle').textContent = titles[type];
+      const hasChart = ['steps', 'sleep', 'weight', 'audio'].includes(type);
+      document.getElementById('detailChartBlock').classList.toggle('hidden', !hasChart);
+      document.getElementById('detailRightBtn').classList.toggle('hidden', type !== 'weight');
+
+      document.getElementById('detailPage').classList.add('open');
+      if (hasChart) {
+        currentRangeIdx = type === 'steps' ? 0 : 1;
+        setDetailRange(currentRangeIdx);
+      }
+      renderDetailExtra();
+    }
+
+    function closeDetail() {
+      document.getElementById('detailPage').classList.remove('open');
+    }
+
+    function handleDetailRightAction() {
+      if (currentDetail === 'weight') openAddWeightSheet();
+    }
+
+    function setDetailRange(idx) {
+      currentRangeIdx = idx;
+      document.getElementById('detailSegIndicator').style.transform = `translateX(${idx * 100}%)`;
+      renderDetailChart(null);
+    }
+
+    function renderDetailChart(hoverIdx) {
+      const svg = document.getElementById('detailChartSvg');
+      const labelEl = document.getElementById('detailReadoutLabel');
+      const valEl = document.getElementById('detailReadoutValue');
+      const unitEl = document.getElementById('detailReadoutUnit');
+      const subEl = document.getElementById('detailReadoutSub');
+      const L = 12, R = 296, T = 16, B = 182;
+      let html = '';
+
+      if (currentDetail === 'steps') {
+        const ds = stepsChartData[currentRangeIdx];
+        unitEl.textContent = '步';
+        if (hoverIdx === null) {
+          labelEl.textContent = ds.label; valEl.textContent = ds.val; subEl.textContent = ds.sub + ' · 拖动探针查看';
+        } else {
+          const b = ds.bars[hoverIdx];
+          labelEl.textContent = b.t; valEl.textContent = b.v.toLocaleString(); subEl.textContent = '手机计步器';
+        }
+        const mapY = v => B - (v / ds.max) * (B - T);
+        [0, ds.max * 0.5, ds.max].forEach(v => {
+          const y = mapY(v);
+          html += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--ios-gridline)" stroke-dasharray="3 3" stroke-width="0.9"/>`;
+          html += `<text x="${R + 6}" y="${y + 3.5}" fill="var(--ios-text-secondary)" font-size="10" class="tabular-nums">${Math.round(v)}</text>`;
+        });
+        const stepX = (R - L - 16) / ds.bars.length;
+        const barW = Math.min(18, Math.max(8, stepX * 0.44));
+        if (hoverIdx !== null) {
+          const cx = L + 10 + hoverIdx * stepX + stepX / 2;
+          html += `<line x1="${cx}" y1="${T - 4}" x2="${cx}" y2="${B + 4}" stroke="var(--ios-text-secondary)" stroke-width="1.2"/>`;
+        }
+        ds.bars.forEach((b, i) => {
+          const cx = L + 10 + i * stepX + stepX / 2;
+          const y = mapY(b.v);
+          const op = hoverIdx === null ? 0.92 : (hoverIdx === i ? 1 : 0.28);
+          html += `<rect x="${cx - barW / 2}" y="${y}" width="${barW}" height="${Math.max(6, B - y)}" rx="4" fill="#FF453A" opacity="${op}"/>`;
+          html += `<text x="${cx}" y="202" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="10">${b.t}</text>`;
+        });
+      }
+      else if (currentDetail === 'sleep') {
+        unitEl.textContent = '';
+        if (hoverIdx === null) {
+          labelEl.textContent = '平均卧床时间'; valEl.textContent = '7h 40m'; subEl.textContent = '基于手机睡眠定时与专注模式';
+        } else {
+          const b = sleepChartBars[hoverIdx];
+          labelEl.textContent = b.t; valEl.textContent = b.dur; subEl.textContent = `就寝 ${b.bed} – 起床 ${b.wake}`;
+        }
+        const mapY = h => T + ((h - 22) / 10.5) * (B - T);
+        [{h:23,t:'23:00'},{h:25,t:'01:00'},{h:27,t:'03:00'},{h:29,t:'05:00'},{h:31,t:'07:00'}].forEach(g => {
+          const y = mapY(g.h);
+          html += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--ios-gridline)" stroke-dasharray="2 3" stroke-width="0.9"/>`;
+          html += `<text x="${R + 6}" y="${y + 3.5}" fill="var(--ios-text-secondary)" font-size="10">${g.t}</text>`;
+        });
+        if (state.showSleepTarget) {
+          html += `<line x1="${L}" y1="${mapY(23.5)}" x2="${R}" y2="${mapY(23.5)}" stroke="#30B0C7" stroke-dasharray="4 3" stroke-width="1.3"/>`;
+          html += `<line x1="${L}" y1="${mapY(31.0)}" x2="${R}" y2="${mapY(31.0)}" stroke="#30B0C7" stroke-dasharray="4 3" stroke-width="1.3"/>`;
+        }
+        const stepX = (R - L - 16) / sleepChartBars.length;
+        if (hoverIdx !== null) {
+          const cx = L + 10 + hoverIdx * stepX + stepX / 2;
+          html += `<line x1="${cx}" y1="${T - 4}" x2="${cx}" y2="${B + 4}" stroke="var(--ios-text-secondary)" stroke-width="1.2"/>`;
+        }
+        sleepChartBars.forEach((b, i) => {
+          const cx = L + 10 + i * stepX + stepX / 2;
+          const y1 = mapY(b.s), y2 = mapY(b.e);
+          const op = hoverIdx === null ? 0.92 : (hoverIdx === i ? 1 : 0.28);
+          html += `<rect x="${cx - 6}" y="${y1}" width="12" height="${Math.max(12, y2 - y1)}" rx="6" fill="#30B0C7" opacity="${op}"/>`;
+          html += `<text x="${cx}" y="202" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="10">${b.t}</text>`;
+        });
+      }
+      else if (currentDetail === 'audio') {
+        unitEl.textContent = 'dB';
+        if (hoverIdx === null) {
+          labelEl.textContent = '过去 7 天范围'; valEl.textContent = '52–79'; subEl.textContent = '未超过 80 dB 安全参考线';
+        } else {
+          const b = audioChartBars[hoverIdx];
+          labelEl.textContent = b.t + ' 耳机音量'; valEl.textContent = `${b.min}–${b.max}`; subEl.textContent = '安全听力范围';
+        }
+        const mapY = db => B - ((db - 40) / 60) * (B - T);
+        [50, 65, 80, 95].forEach(db => {
+          const y = mapY(db);
+          const warn = db === 80;
+          html += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${warn ? '#FF3B30' : 'var(--ios-gridline)'}" stroke-dasharray="${warn ? '4 3' : '2 3'}" stroke-width="${warn ? '1.3' : '0.9'}"/>`;
+          html += `<text x="${R + 6}" y="${y + 3.5}" fill="${warn ? '#FF3B30' : 'var(--ios-text-secondary)'}" font-size="10">${db}</text>`;
+        });
+        const stepX = (R - L - 16) / audioChartBars.length;
+        if (hoverIdx !== null) {
+          const cx = L + 10 + hoverIdx * stepX + stepX / 2;
+          html += `<line x1="${cx}" y1="${T - 4}" x2="${cx}" y2="${B + 4}" stroke="var(--ios-text-secondary)" stroke-width="1.2"/>`;
+        }
+        audioChartBars.forEach((b, i) => {
+          const cx = L + 10 + i * stepX + stepX / 2;
+          const y1 = mapY(b.max), y2 = mapY(b.min);
+          const op = hoverIdx === null ? 0.92 : (hoverIdx === i ? 1 : 0.28);
+          html += `<rect x="${cx - 5.5}" y="${y1}" width="11" height="${Math.max(10, y2 - y1)}" rx="5.5" fill="#007AFF" opacity="${op}"/>`;
+          html += `<text x="${cx}" y="202" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="10">${b.t}</text>`;
+        });
+      }
+      else if (currentDetail === 'weight') {
+        const pts = state.weightPoints;
+        const latest = pts[pts.length - 1];
+        unitEl.textContent = 'kg';
+        if (hoverIdx === null) {
+          labelEl.textContent = '最新体重'; valEl.textContent = latest.v.toFixed(1); subEl.textContent = `${latest.t} · 点击右上角“添加数据”录入`;
+        } else {
+          const p = pts[hoverIdx];
+          labelEl.textContent = p.t; valEl.textContent = p.v.toFixed(1); subEl.textContent = '手动录入体重';
+        }
+        const vals = pts.map(p => p.v);
+        const minV = Math.floor(Math.min(...vals) - 1), maxV = Math.ceil(Math.max(...vals) + 1);
+        const mapY = v => B - ((v - minV) / Math.max(2, maxV - minV)) * (B - T);
+        [minV, (minV + maxV) / 2, maxV].forEach(v => {
+          const y = mapY(v);
+          html += `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--ios-gridline)" stroke-dasharray="3 3" stroke-width="0.9"/>`;
+          html += `<text x="${R + 6}" y="${y + 3.5}" fill="var(--ios-text-secondary)" font-size="10">${v.toFixed(1)}</text>`;
+        });
+        const coords = pts.map((p, i) => ({
+          x: L + 16 + (i / Math.max(1, pts.length - 1)) * (R - L - 32),
+          y: mapY(p.v),
+          t: p.t
+        }));
+        if (hoverIdx !== null && coords[hoverIdx]) {
+          html += `<line x1="${coords[hoverIdx].x}" y1="${T - 4}" x2="${coords[hoverIdx].x}" y2="${B + 4}" stroke="var(--ios-text-secondary)" stroke-width="1.2"/>`;
+        }
+        html += `<path d="${coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ')}" fill="none" stroke="#AF52DE" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+        coords.forEach((c, i) => {
+          const act = hoverIdx === i || (hoverIdx === null && i === coords.length - 1);
+          html += `<circle cx="${c.x}" cy="${c.y}" r="${act ? 5.5 : 3.8}" fill="#AF52DE" stroke="var(--ios-card)" stroke-width="2"/>`;
+          html += `<text x="${c.x}" y="202" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="10">${c.t}</text>`;
+        });
+      }
+      svg.innerHTML = html;
+    }
+
+    function renderDetailExtra() {
+      const area = document.getElementById('detailExtraArea');
+      if (currentDetail === 'steps') {
+        area.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div class="clinical-card p-4">
+              <div class="text-[12px]" style="color: var(--ios-text-secondary);">今日步行距离</div>
+              <div class="rounded-num text-[24px] font-bold mt-1">${state.todayDistKm.toFixed(2)} <span class="text-[12px] font-normal">km</span></div>
+            </div>
+            <div class="clinical-card p-4">
+              <div class="text-[12px]" style="color: var(--ios-text-secondary);">已爬楼层</div>
+              <div class="rounded-num text-[24px] font-bold mt-1">8 <span class="text-[12px] font-normal">层</span></div>
+            </div>
+          </div>`;
+      }
+      else if (currentDetail === 'sleep') {
+        area.innerHTML = `
+          <div class="clinical-card p-4 flex items-center justify-between">
+            <div>
+              <div class="text-[15px] font-semibold">显示目标作息区间</div>
+              <div class="text-[12.5px] mt-0.5 tabular-nums" style="color: var(--ios-text-secondary);">目标 23:30 – 07:00 (7.5 小时)</div>
+            </div>
+            <div onclick="state.showSleepTarget=!state.showSleepTarget; this.classList.toggle('on', state.showSleepTarget); renderDetailChart(null);" class="ios-switch ${state.showSleepTarget ? 'on' : ''}"></div>
+          </div>`;
+      }
+      else if (currentDetail === 'audio') {
+        area.innerHTML = `
+          <div class="clinical-card p-4">
+            <div class="text-[15px] font-semibold mb-1">80 dB 安全参考线</div>
+            <p class="text-[13px] leading-relaxed" style="color: var(--ios-text-secondary);">长期高于 80 分贝的耳机音量可能影响听力。连接有线或蓝牙耳机时，手机会自动估算音频输出水平。</p>
+          </div>`;
+      }
+      else if (currentDetail === 'weight') {
+        const latestW = state.weightPoints[state.weightPoints.length - 1].v;
+        const bmi = (latestW / (state.heightM * state.heightM)).toFixed(1);
+        const st = getBmiStatus(parseFloat(bmi));
+        area.innerHTML = `
+          <div class="clinical-card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <div class="text-[12.5px]" style="color: var(--ios-text-secondary);">身体质量指数 (BMI · 身高 172cm)</div>
+                <div class="rounded-num text-[28px] font-bold mt-0.5">${bmi}</div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-[12.5px] font-semibold" style="background: ${st.color}20; color: ${st.color};">${st.label}</span>
+            </div>
+            <div class="bmi-gauge mt-3 mb-2">
+              <span class="bg-[#38A1FF]"></span>
+              <span class="bg-[#34C759]"></span>
+              <span class="bg-[#FFCC00]"></span>
+              <span class="bg-[#FF9500]"></span>
+              <span class="bg-[#FF3B30]"></span>
+              <div class="bmi-pointer" style="left: ${st.pct}%; background: ${st.color};"></div>
+            </div>
+            <div class="flex justify-between text-[10.5px]" style="color: var(--ios-text-secondary);">
+              <span>偏瘦</span><span>正常</span><span>偏胖</span><span>肥胖</span><span>重度</span>
+            </div>
+          </div>`;
+      }
+      else if (currentDetail === 'workouts') {
+        area.innerHTML = state.workouts.map(w => `
+          <div class="clinical-card p-4 flex items-center justify-between">
+            <div>
+              <div class="text-[15.5px] font-semibold">${w.mode}</div>
+              <div class="text-[12px] mt-0.5" style="color: var(--ios-text-secondary);">${w.date} · ${w.durMin} 分钟 · 配速 ${w.pace}</div>
+            </div>
+            <div class="text-right">
+              <div class="rounded-num text-[20px] font-bold" style="color: var(--cat-activity);">${w.dist.toFixed(2)} <span class="text-[11px] font-normal">km</span></div>
+              <div class="text-[11px]" style="color: var(--ios-text-secondary);">${w.kcal} 千卡</div>
+            </div>
+          </div>`).join('');
+      }
+      else if (currentDetail === 'meds') {
+        area.innerHTML = `<div class="clinical-card px-4">` + state.meds.map((m, idx) => `
+          <div onclick="toggleMedFromArchive(${m.id})" class="py-3.5 flex items-center justify-between cursor-pointer ${idx < state.meds.length - 1 ? 'hairline-b' : ''}">
+            <div>
+              <div class="text-[15.5px] font-medium ${m.taken ? 'line-through opacity-50' : ''}">${m.name}</div>
+              <div class="text-[12px] tabular-nums" style="color: var(--ios-text-secondary);">${m.time} · 每日一次</div>
+            </div>
+            <div class="w-6 h-6 rounded-full flex items-center justify-center ${m.taken ? 'bg-[#34C759] text-white' : 'border-2'}" style="${m.taken ? '' : 'border-color: var(--ios-text-tertiary);'}">
+              ${m.taken ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </div>
+          </div>`).join('') + `</div>`;
+      }
+      else if (currentDetail === 'logs') {
+        const symptoms = ['疲劳', '头痛', '咽痛', '失眠', '鼻塞', '颈肩酸痛'];
+        area.innerHTML = `
+          <div class="clinical-card p-4">
+            <div class="text-[13px] font-semibold mb-2.5" style="color: var(--ios-text-secondary);">快速记录今日症状</div>
+            <div class="flex flex-wrap gap-2">
+              ${symptoms.map(s => `<button onclick="logQuickSymptom('${s}')" class="px-3.5 py-1.5 rounded-full text-[13px] font-medium active:scale-95 transition" style="background: var(--ios-pill-bg); color: var(--ios-text);">+ ${s}</button>`).join('')}
+            </div>
+          </div>
+          <div class="clinical-card px-4">` + state.logs.map((l, idx) => `
+            <div class="py-3.5 flex items-center justify-between ${idx < state.logs.length - 1 ? 'hairline-b' : ''}">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2 h-2 rounded-full" style="background: ${l.type === 'mood' ? 'var(--cat-mind)' : 'var(--cat-meds)'};"></span>
+                <span class="text-[15px] font-medium">${l.title}</span>
+              </div>
+              <span class="text-[12px]" style="color: var(--ios-text-secondary);">${l.time}</span>
+            </div>`).join('') + `</div>`;
+      }
+    }
+
+    function toggleMedFromArchive(id) {
+      const m = state.meds.find(x => x.id === id);
+      if (!m) return;
+      m.taken = !m.taken;
+      syncAllUI();
+      renderDetailExtra();
+      showToast(m.taken ? `已标记「${m.name}」` : '已取消标记');
+    }
+
+    function logQuickSymptom(sym) {
+      state.logs.unshift({ type: 'symptom', title: sym, time: '刚刚' });
+      renderDetailExtra();
+      showToast(`已记录症状：${sym}`);
+    }
+
+    // 图表探针事件绑定
+    const detailSvg = document.getElementById('detailChartSvg');
+    function scrubDetailChart(clientX) {
+      const rect = detailSvg.getBoundingClientRect();
+      const rel = (clientX - rect.left) / rect.width;
+      let count = 7;
+      if (currentDetail === 'steps') count = stepsChartData[currentRangeIdx].bars.length;
+      else if (currentDetail === 'weight') count = state.weightPoints.length;
+      const idx = Math.max(0, Math.min(count - 1, Math.floor((rel - 0.04) / 0.84 * count)));
+      renderDetailChart(idx);
+    }
+    detailSvg.addEventListener('mousemove', e => scrubDetailChart(e.clientX));
+    detailSvg.addEventListener('mouseleave', () => renderDetailChart(null));
+    detailSvg.addEventListener('touchstart', e => { e.preventDefault(); scrubDetailChart(e.touches[0].clientX); }, { passive: false });
+    detailSvg.addEventListener('touchmove', e => { e.preventDefault(); scrubDetailChart(e.touches[0].clientX); }, { passive: false });
+    detailSvg.addEventListener('touchend', () => renderDetailChart(null));
+
+    // =========================================================================
+    // 7. 弹窗控制：快捷记录 / 手动体重 / 心理状态流体
+    // =========================================================================
+    function openQuickLogSheet() {
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('quickLogSheet').classList.add('open');
+    }
+
+    function openAddWeightSheet() {
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('addWeightSheet').classList.add('open');
+    }
+
+    function saveManualWeight() {
+      const val = parseFloat(document.getElementById('manualWeightInput').value);
+      if (isNaN(val) || val < 25 || val > 250) { showToast('请输入有效体重'); return; }
+      state.weightPoints.push({ t: '今天', v: val });
+      if (state.weightPoints.length > 7) state.weightPoints.shift();
+      closeAllSheets();
+      syncAllUI();
+      if (currentDetail === 'weight') { renderDetailChart(null); renderDetailExtra(); }
+      showToast(`已记录体重 ${val.toFixed(1)} kg`);
+    }
+
+    const moodLevels = [
+      { label: '非常不愉快', bg: 'linear-gradient(160deg, #1A1B3A 0%, #2B2D5C 55%, #16172E 100%)', c1: '#5E60CE', c2: '#3A3D8F', petals: 5, sharp: 0.72 },
+      { label: '不愉快',     bg: 'linear-gradient(160deg, #1E2547 0%, #323B6E 55%, #1A203D 100%)', c1: '#6C73D9', c2: '#48529E', petals: 6, sharp: 0.80 },
+      { label: '略微不愉快', bg: 'linear-gradient(160deg, #1E3252 0%, #2E4D73 55%, #1A2A45 100%)', c1: '#64A6BD', c2: '#467599', petals: 6, sharp: 0.88 },
+      { label: '中立',       bg: 'linear-gradient(160deg, #1B424E 0%, #2C6775 55%, #163640 100%)', c1: '#72DDF7', c2: '#38A3A5', petals: 7, sharp: 0.95 },
+      { label: '略微愉快',   bg: 'linear-gradient(160deg, #1E4D54 0%, #2D7A6E 55%, #193D42 100%)', c1: '#80ED99', c2: '#38B000', petals: 7, sharp: 1.02 },
+      { label: '愉快',       bg: 'linear-gradient(160deg, #4A3459 0%, #8C4A5E 55%, #B86B4B 100%)', c1: '#FFB347', c2: '#FF6B8B', petals: 8, sharp: 1.08 },
+      { label: '非常愉快',   bg: 'linear-gradient(160deg, #6B2D5C 0%, #C85A53 50%, #E8994B 100%)', c1: '#FFD166', c2: '#FF5E7E', petals: 9, sharp: 1.16 }
+    ];
+    let currentMoodIdx = 5;
+    let selectedEmotion = '平静';
+    const emotionTags = ['平静', '专注', '充实', '满足', '疲惫', '轻微焦虑'];
+
+    function openMindSheet() {
+      document.getElementById('sheetBackdrop').classList.add('open');
+      document.getElementById('mindSheet').classList.add('open');
+      updateMoodVisual(currentMoodIdx);
+      renderEmotionChips();
+    }
+
+    function updateMoodVisual(val) {
+      currentMoodIdx = Number(val);
+      const m = moodLevels[currentMoodIdx];
+      document.getElementById('moodLevelLabel').textContent = m.label;
+      document.getElementById('mindSheet').style.background = m.bg;
+
+      let shapes = `<defs><radialGradient id="orgGrad" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/><stop offset="45%" stop-color="${m.c1}" stop-opacity="0.72"/><stop offset="100%" stop-color="${m.c2}" stop-opacity="0.18"/></radialGradient></defs>`;
+      for (let i = 0; i < m.petals; i++) {
+        const angle = (360 / m.petals) * i;
+        shapes += `<ellipse rx="${74 * m.sharp}" ry="${32 + currentMoodIdx * 3.5}" fill="url(#orgGrad)" opacity="0.46" transform="rotate(${angle})" style="transition: all 0.35s ease;"/>`;
+      }
+      shapes += `<circle r="${24 + currentMoodIdx * 2}" fill="#FFFFFF" opacity="0.32"/><circle r="10" fill="#FFFFFF" opacity="0.78"/>`;
+      document.getElementById('organicMindSvg').innerHTML = shapes;
+    }
+
+    function renderEmotionChips() {
+      document.getElementById('emotionChips').innerHTML = emotionTags.map(e => `
+        <button onclick="selectedEmotion='${e}'; renderEmotionChips();" class="px-3.5 py-1.5 rounded-full text-[13px] font-medium transition ${selectedEmotion === e ? 'bg-white text-[#1C1C1E]' : 'bg-white/15 text-white'}">${e}</button>
+      `).join('');
+    }
+
+    function saveMindState() {
+      const m = moodLevels[currentMoodIdx];
+      const text = `${m.label} · ${selectedEmotion}`;
+      document.getElementById('bentoMoodTitle').textContent = text;
+      document.getElementById('bentoMoodTime').textContent = '刚刚已记录';
+      state.logs.unshift({ type: 'mood', title: text, time: '刚刚' });
+      closeAllSheets();
+      if (currentDetail === 'logs') renderDetailExtra();
+      showToast(`已记录心理状态：${text}`);
+    }
+
+    function closeAllSheets() {
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      ['quickLogSheet', 'addWeightSheet', 'mindSheet'].forEach(id => document.getElementById(id).classList.remove('open'));
+    }
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(syncAllUI, 80);
+    });
+  </script>
+</body>
+</html>
