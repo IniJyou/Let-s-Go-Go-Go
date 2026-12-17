@@ -8,6 +8,8 @@
 *.jks
 *.keystore
 *.p12
+*.pfx
+*.dpapi
 *.pem
 keystore.properties
 signing.properties

@@ -59,3 +59,25 @@
 - 高德版仅在应用清单中检出本机 Key，供本地真机试用。SHA-256 为 `10C444370C14C4076D50124BFD5B7C27EBA656050DF0B2F0731EA7BD2473AA3B`。
 - 2026-12-17 15:58，Redmi K70（Android 16）从 0.9.3 高德版覆盖升级成功。安装前无进行中或待保存的运动。首次安装时间保持不变，设备上的 APK 与上述高德版哈希一致。此次冷启动耗时 956 毫秒，3 秒后进程仍在运行。
 - 2026-12-17，项目作者反馈「0.9.4验收没问题」，整体试用通过。未提供 T31–T40 的逐项真机数据。
+
+## 2026-12-17 · 1.0 发布前构建检查
+
+从 Git 提交 [51e5d26](https://github.com/IniJyou/Let-s-Go-Go-Go/commit/51e5d2611cf8e5f93832d93a006e33630a607c0b) 单独导出 Android 工程、Gradle Wrapper 和定位检查源码。目录中没有 `local.properties`，没有复制旧构建产物。使用 JDK 21 和本机已有的 Gradle 依赖缓存离线构建，未验证首次联网下载依赖。版本仍为 0.9.4（20）。
+
+```powershell
+.\gradlew.bat --offline '-Pamap.offline=true' :app:assembleRelease :app:lintRelease
+.\gradlew.bat --offline '-Pamap.compile=true' :app:assembleRelease :app:lintRelease
+```
+
+| 检查项 | 离线版 | 高德 SDK 编译版 |
+| --- | --- | --- |
+| Release 构建 | 通过，8,682,363 字节 | 通过，77,977,707 字节 |
+| 调试开关与签名 | 调试关闭，未签名 | 调试关闭，未签名 |
+| 高德配置 | 无地图原生库，Key 为空 | 包含地图原生库，Key 为空 |
+| Lint | 0 错误、1 警告 | 0 错误、1 警告 |
+
+两个构建均保留 `LocationRecorderService.kt:215` 的 `ImplicitSamInstance` 警告，指向 `stopService` 调用。签名后的真机复验应检查保存和放弃后定位服务能否正常结束。高德 SDK 仅验证编译打包，未验证正式签名下的鉴权和联网显示。
+
+同一份源码的两组 JVM 检查通过。模拟静止 300 秒，在低速和无速度输入下均增加 0 米。模拟慢走 120 秒、目标 84 米，有速度和无速度时分别记录 83.77 米和 81.90 米。定位状态的 11 个断言全部通过。以上结果为开发自测。
+
+两个已分发或试用的 0.9.4 APK 使用同一 Android 调试证书，包名为 `app.letsgogogo`。更换独立发布证书后，无法直接同包名覆盖现有调试版。保留 K70 上的记录，签名成品另行安排安装验证。参考 [Android 签名与升级规则](https://developer.android.com/studio/publish/app-signing)和[高德包名及签名配置](https://lbs.amap.com/api/android-sdk/guide/create-project/get-key)。
