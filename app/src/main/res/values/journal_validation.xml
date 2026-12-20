@@ -1,0 +1,11 @@
+<resources>
+    <string name="journal_weight_range">体重可填 10–500 kg，最多两位小数。</string>
+    <string name="journal_height_range">身高可填 50–260 cm，最多两位小数，也可留空。</string>
+    <string name="journal_meter_hint">你想填 %1$s 米（%2$d cm）吗？</string>
+    <string name="journal_bmi_unavailable">数值超出范围，未计算 BMI</string>
+    <string name="journal_convert_cm">换成 %1$d cm</string>
+    <string name="journal_height_skipped">上次填写的身高超出输入范围，本次未沿用。你可以重新填写或留空。</string>
+    <string name="journal_wake_day">起床日期  %1$s</string>
+    <string name="journal_day_changed">日期已变更，请取消后重新打开补记睡眠。</string>
+    <string name="journal_future_wake">起床时间晚于现在。请填今天已经起床的时间。</string>
+</resources>

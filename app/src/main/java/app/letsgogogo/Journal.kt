@@ -12,7 +12,7 @@ data class Drink(val day: String, val ml: Int, val at: Long = System.currentTime
 @Entity
 data class WeighIn(val day: String, val kg: Double, val cm: Double?, val at: Long = System.currentTimeMillis(),
                    @PrimaryKey(autoGenerate = true) val id: Long = 0) {
-    val bmi get() = cm?.let { kg * 10000.0 / (it * it) }
+    val bmi get() = journalBmi(kg, cm)
 }
 
 @Entity

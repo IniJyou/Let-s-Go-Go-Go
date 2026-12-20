@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 import kotlinx.coroutines.delay
 
 private data class Reading(val title: String, val value: String, val unit: String)
@@ -42,9 +41,9 @@ private fun readings(workout: Workout, route: RouteSnapshot?, ms: Long): List<Re
     val rate = when {
         km <= 0 || route.locatedMs <= 0 -> "—"
         cycle -> String.format(Locale.ROOT, "%.1f", km * 3600000 / route.locatedMs)
-        else -> duration((route.locatedMs / km).roundToLong())
+        else -> pacePerKm(route.locatedMs, route.distanceMeters)
     }
-    return listOf(Reading(appText(R.string.distance_alt), String.format(Locale.ROOT, "%.2f", km), appText(R.string.km)), time,
+    return listOf(Reading(appText(R.string.distance_alt), distanceKm(route.distanceMeters), appText(R.string.km)), time,
         if (cycle) Reading(appText(R.string.avg_speed), rate, "km/h") else Reading(appText(R.string.avg_pace), rate, appText(R.string.min_km)))
 }
 
@@ -74,9 +73,12 @@ fun LivePage(workout: Workout, route: RouteSnapshot?, back: () -> Unit, toggle: 
             val height by animateDpAsState(target, if (dragging) snap() else spring(.93f, 490f), label = "实况面板")
             val mapHeight = (available - height + 30.dp).value.roundToInt().coerceAtLeast(96)
             var gap by remember { mutableStateOf<LocationGap?>(null) }
+            val gpsStatus = liveGpsStatus(paused, workout.trackBeginMs, workout.trackWindowMs,
+                route.points.lastOrNull()?.offsetMs, route.gaps.lastOrNull { it.endMs == null }?.startMs, now)
             Box(Modifier.fillMaxWidth().height(mapHeight.dp)) {
-                BasemapPanel(mapHeight, route = route, interactive = true, embedded = true, onGap = { gap = it }) {
-                    RouteCanvas(route, mapHeight, live = true) { gap = it }
+                BasemapPanel(mapHeight, route = route, interactive = true, embedded = true,
+                    hasCurrentPosition = gpsStatus.hasCurrentPosition, onGap = { gap = it }) {
+                    RouteCanvas(route, mapHeight, live = true, hasCurrentPosition = gpsStatus.hasCurrentPosition) { gap = it }
                 }
             }
             gap?.let { current ->
@@ -86,8 +88,7 @@ fun LivePage(workout: Workout, route: RouteSnapshot?, back: () -> Unit, toggle: 
                         color = Muted, fontSize = 14.sp)
                 }
             }
-            val gps = when (liveGpsStatus(paused, workout.trackBeginMs, workout.trackWindowMs,
-                route.points.lastOrNull()?.offsetMs, route.gaps.lastOrNull { it.endMs == null }?.startMs)) {
+            val gps = when (gpsStatus) {
                 LiveGpsStatus.PAUSED -> appText(R.string.tracking_paused)
                 LiveGpsStatus.LOST -> appText(R.string.gps_lost_timing)
                 LiveGpsStatus.WAITING -> appText(R.string.finding_gps_timing)
@@ -184,11 +185,16 @@ private fun StatusRow(workout: Workout, note: String, back: () -> Unit) {
 
 @Composable
 private fun LargeReading(data: Reading, size: Int) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        val digitSize = if (data.value.length > 6) minOf(size, 44) else size
-        if (data.value.contains(':') && data.unit.isBlank()) ElapsedDigits(data.value, digitSize)
-        else Digits(data.value, digitSize, Modifier.updatedNumber(data.title))
-        if (data.unit.isNotBlank()) Text("  ${data.unit}", Modifier.padding(bottom = 5.dp), fontSize = 14.sp, color = Muted)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val room = maxWidth.value / LocalDensity.current.fontScale
+        val reserve = if (data.unit.isBlank()) 0 else 10 + 14 * data.unit.length
+        val preferred = if (data.value.length > 6) minOf(size, 44) else size
+        val digitSize = ((room - reserve) / (.59f * data.value.length)).toInt().coerceIn(14, preferred)
+        Row(verticalAlignment = Alignment.Bottom) {
+            if (data.value.contains(':') && data.unit.isBlank()) ElapsedDigits(data.value, digitSize)
+            else Digits(data.value, digitSize, Modifier.updatedNumber(data.title))
+            if (data.unit.isNotBlank()) Text("  ${data.unit}", Modifier.padding(bottom = 5.dp), fontSize = 14.sp, color = Muted)
+        }
     }
 }
 
@@ -304,19 +310,27 @@ fun FinishSummary(workout: Workout, route: RouteSnapshot?, save: () -> Unit, dis
 }
 
 @Composable
-internal fun ResultNumbers(workout: Workout, route: RouteSnapshot?, badge: String) {
+internal fun ResultNumbers(
+    workout: Workout, route: RouteSnapshot?, badge: String,
+    signature: WorkoutSignature? = null, animateSignature: Boolean = false
+) {
     val interrupted = workout.phase == Phase.INTERRUPTED
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(badge, Modifier.background(if (interrupted) CoralTint else GreenTint, CircleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp), color = if (interrupted) DeepCoral else Green,
             fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
-        LineIcon(workout.sport.symbol(), Coral, Modifier.size(18.dp))
+        LineIcon(workout.sport.symbol(), if (signature == null) Coral else workout.sport.signatureInk, Modifier.size(18.dp))
         Text(workout.sport.displayName, Modifier.padding(start = 5.dp), color = Muted, fontSize = 14.sp)
     }
     if (workout.trackingKey != null && route == null) {
-        Spacer(Modifier.size(132.dp, 36.dp).background(InputSurface, CircleShape))
-        Text(dateLabel(workout), fontSize = 13.sp, color = Muted)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Spacer(Modifier.size(132.dp, 36.dp).background(InputSurface, CircleShape))
+                Text(dateLabel(workout), fontSize = 13.sp, color = Muted)
+            }
+            if (workout.phase == Phase.SAVED) Spacer(Modifier.size(100.dp, 118.dp))
+        }
         return
     }
     val track = route?.takeIf { it.hasContinuousTrack }
@@ -324,11 +338,15 @@ internal fun ResultNumbers(workout: Workout, route: RouteSnapshot?, badge: Strin
     val lead = stats.first()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            DashboardNumber(lead.value, if (track == null) "" else appText(R.string.km), if (lead.value.length > 7) 36 else 44)
+            WorkoutNumber(lead.value, lead.unit, 44)
             Text((if (track == null) appText(R.string.time_alt) else appText(R.string.distance_alt_352)) + " · " + dateLabel(workout),
                 fontSize = 13.sp, color = Muted, letterSpacing = 0.sp)
         }
-        if (!workout.sport.outdoor && lead.value.length <= 6) GearArt(workout.sport, Modifier.size(70.dp))
+        when {
+            signature != null -> SignatureButton(workout, signature, track?.distanceMeters, animateSignature)
+            workout.phase == Phase.SAVED -> Spacer(Modifier.size(100.dp, 118.dp))
+            !workout.sport.outdoor && lead.value.length <= 6 -> GearArt(workout.sport, Modifier.size(70.dp))
+        }
     }
     if (track != null) {
         HorizontalDivider(color = Hairline, thickness = .5.dp)
@@ -336,14 +354,14 @@ internal fun ResultNumbers(workout: Workout, route: RouteSnapshot?, badge: Strin
             stats.drop(1).forEachIndexed { index, stat ->
                 if (index > 0) Box(Modifier.width(1.dp).height(30.dp).background(Hairline))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    DashboardNumber(stat.value, size = if (stat.value.length > 7) 17 else 20)
+                    WorkoutNumber(stat.value, size = if (stat.value.length > 7) 17 else 20)
                     Text(stat.title + if (stat.unit.isEmpty()) "" else " · " + stat.unit, color = Muted,
                         fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.sp)
                 }
             }
         }
     } else if (workout.sport.outdoor) {
-        Text(appText(R.string.time_only), color = Muted, fontSize = 13.sp)
+        Text(appText(R.string.signature_time_only), color = Muted, fontSize = 13.sp)
     }
     if (workout.pausedMs > 0) Text(appText(R.string.paused_alt_354) + duration(workout.pausedMs), color = Muted, fontSize = 13.sp)
     GoalProgress(workout, track, workout.activeMs)

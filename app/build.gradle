@@ -19,6 +19,23 @@ if (includeAmap) {
     layout.buildDirectory.set(layout.projectDirectory.dir('build/amap'))
 }
 
+// Bundled media is independent of the map SDK. Source-only builds need no local assets.
+def localEgg = providers.gradleProperty('egg.local').orNull?.toBoolean() ?: false
+def comic = rootProject.file('docs/用户测试/意气风发恳请的彩蛋.png')
+def movie = rootProject.file('picture/彩蛋/奶龙大笑-彩蛋版.mp4')
+if (localEgg && (!comic.isFile() || !movie.isFile())) {
+    throw new GradleException('Missing local comic or movie. Omit -Pegg.local=true for the brand-only build.')
+}
+def eggRes = layout.buildDirectory.dir('generated/localEgg/res')
+if (localEgg) {
+    def stageEgg = tasks.register('stageLocalEgg', Sync) {
+        from(comic) { rename { 'egg_comic.png' } }
+        from(movie) { rename { 'egg_laugh.mp4' } }
+        into(eggRes.map { it.dir('raw') })
+    }
+    tasks.named('preBuild').configure { dependsOn(stageEgg) }
+}
+
 android {
     namespace "app.letsgogogo"
     compileSdk 36
@@ -28,14 +45,19 @@ android {
         applicationId "app.letsgogogo"
         minSdk 26
         targetSdk 36
-        versionCode 21
-        versionName "1.0.0"
+        versionCode 29
+        versionName "1.1.0"
         manifestPlaceholders = [amapKey: amapKey]
     }
 
     sourceSets.main.java.srcDir(includeAmap ? 'src/amap/java' : 'src/offline/java')
+    sourceSets.main.java.srcDir(localEgg ? 'src/localEgg/java' : 'src/brandOnly/java')
 
     if (includeAmap) sourceSets.main.res.srcDir('src/amap/res')
+    if (localEgg) {
+        sourceSets.main.res.srcDir('src/localEgg/res')
+        sourceSets.main.res.srcDir(eggRes)
+    }
     bundle.language.enableSplit = false
 
     buildFeatures {

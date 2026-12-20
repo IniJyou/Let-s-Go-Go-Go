@@ -197,7 +197,9 @@ internal fun DrawScope.offlineField() {
 }
 
 @Composable
-fun RouteOverview(route: RouteSnapshot, active: Boolean = false) {
+internal fun RouteOverview(
+    route: RouteSnapshot, active: Boolean = false, saved: Boolean = false, signature: WorkoutSignature? = null
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<LocationGap?>(null) }
     if (route.points.isEmpty() && route.gaps.isEmpty() && !active) return
@@ -217,7 +219,8 @@ fun RouteOverview(route: RouteSnapshot, active: Boolean = false) {
             }
             RouteLegend(route)
         }
-        GapActions(route.gaps) { selected = it }
+        if (signature != null) GpsTimeline(signature, route.gaps) { selected = it }
+        else if (!saved) GapActions(route.gaps) { selected = it }
     }
     if (expanded) {
         Dialog(onDismissRequest = { expanded = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -245,6 +248,9 @@ fun RouteOverview(route: RouteSnapshot, active: Boolean = false) {
             else -> appText(R.string.gap, duration(elapsed))
         }
         DetailDialog(appText(R.string.gps_gap), appText(R.string.ok), { selected = null }, { selected = null }, showCancel = false) {
+            current.endMs?.let { end ->
+                Digits(duration(current.startMs) + " – " + duration(end), 19)
+            }
             Text(appText(R.string.gap_duration_note, label),
                 color = Muted, fontSize = 14.sp)
         }
@@ -269,7 +275,10 @@ private fun RouteLegend(route: RouteSnapshot) {
 }
 
 @Composable
-fun RouteCanvas(route: RouteSnapshot, height: Int, live: Boolean = false, onGap: (LocationGap) -> Unit) {
+fun RouteCanvas(
+    route: RouteSnapshot, height: Int, live: Boolean = false,
+    hasCurrentPosition: Boolean = false, onGap: (LocationGap) -> Unit
+) {
     val select by rememberUpdatedState(onGap)
     Canvas(
         Modifier.fillMaxWidth().height(height.dp).clip(CardShape).background(MapCanvas)
@@ -294,10 +303,13 @@ fun RouteCanvas(route: RouteSnapshot, height: Int, live: Boolean = false, onGap:
             }
         }
         drawCircle(Color.White, 8.dp.toPx(), projected.first())
-        drawCircle(if (live && projected.size == 1) Sky else Green, 5.dp.toPx(), projected.first())
-        if (projected.size > 1) {
+        drawCircle(Green, 5.dp.toPx(), projected.first())
+        // Reserve the red endpoint for a finished route. A live pin follows the
+        // same availability rule as the online map, even with a single fix.
+        val showEndMarker = if (live) hasCurrentPosition else projected.size > 1
+        if (showEndMarker) {
             drawCircle(Color.White, 8.dp.toPx(), projected.last())
-            drawCircle(DeepCoral, 5.dp.toPx(), projected.last())
+            drawCircle(if (live) Sky else DeepCoral, 5.dp.toPx(), projected.last())
         }
         for (gap in route.gaps) {
             gapPointIndex(route.points, gap)?.let { index ->

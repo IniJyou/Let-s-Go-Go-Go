@@ -2,7 +2,7 @@
 # Run on Windows after assembleRelease. Gradle never receives the signing password.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('offline', 'amap')][string]$Variant,
+    [Parameter(Mandatory)][ValidateSet('offline', 'offline-full', 'amap')][string]$Variant,
     [Parameter(Mandatory)][string]$SigningDirectory,
     [string]$AndroidHome = $env:ANDROID_HOME
 )
@@ -32,6 +32,24 @@ function Test-ReleasePackage([string]$Apk) {
     if ($LASTEXITCODE -ne 0 -or [bool]($names -match '^lib/[^/]+/lib(AMap|apssdk)') -ne $amap) {
         throw 'Unexpected map SDK content.'
     }
+    # AGP can shorten resource paths in the ZIP. Check the resource table as well.
+    if ($Variant -eq 'offline-full' -or ($Variant -eq 'offline' -and $version -match '^\d+\.\d+\.\d+$')) {
+        $resources = & "$tools\aapt2.exe" dump resources --no-values $Apk
+        if ($LASTEXITCODE -ne 0 -or -not $resources) { throw 'Cannot inspect APK resources.' }
+        $eggIds = @(foreach ($line in $resources) {
+            if ($line -match '\bresource 0x[0-9a-f]+ ((?:raw|drawable)/egg_\w+)\b') { $Matches[1] }
+        })
+        $videos = @($names -match '\.mp4$')
+        if ($Variant -eq 'offline-full') {
+            $expected = @('drawable/egg_domain', 'drawable/egg_heaven', 'drawable/egg_laughter',
+                          'drawable/egg_only', 'raw/egg_comic', 'raw/egg_laugh')
+            if ($videos.Count -ne 1 -or (Compare-Object $expected $eggIds)) {
+                throw 'offline-full requires both endings. Build with -Pamap.offline=true -Pegg.local=true.'
+            }
+        } elseif ($eggIds.Count -or $videos.Count) {
+            throw 'Use -Pegg.local=false for offline, or select -Variant offline-full for both endings.'
+        }
+    }
     # Never output the manifest. Only the private package may have a populated key.
     $xml = & "$tools\aapt.exe" dump xmltree $Apk AndroidManifest.xml
     $entries = @($xml | Select-String -SimpleMatch 'com.amap.api.v2.apikey' -Context 0,1)
@@ -52,7 +70,7 @@ try {
     }
     $version = $metadata.elements[0].versionName
     $code = [int]$metadata.elements[0].versionCode
-    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version.' }
+    if ($version -notmatch '^\d+\.\d+\.\d+(-(alpha|beta|rc)\.[1-9]\d*)?$') { throw 'Invalid version.' }
     $unsigned = "$inputDir/app-release-unsigned.apk"
     $target = "Executable/LetsGoGoGo-$version-$Variant.apk"
     if (Test-Path -LiteralPath $target) { throw "Refusing to overwrite $target" }

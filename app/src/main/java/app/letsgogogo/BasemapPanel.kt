@@ -38,6 +38,7 @@ fun BasemapPanel(
     interactive: Boolean = false,
     centerRequest: Int = 0,
     embedded: Boolean = false,
+    hasCurrentPosition: Boolean = false,
     onGap: (LocationGap) -> Unit = {},
     offline: @Composable () -> Unit
 ) {
@@ -64,7 +65,8 @@ fun BasemapPanel(
         Box(Modifier.fillMaxWidth().height(height.dp).clip(CardShape)) {
             if (consent) {
                 key(attempt) {
-                    OnlineBasemap(position, route, interactive, embedded, if (embedded) liveCenter else centerRequest,
+                    OnlineBasemap(position, route, interactive, embedded, hasCurrentPosition,
+                        if (embedded) liveCenter else centerRequest,
                         Modifier.matchParentSize().then(if (embedded) Modifier.padding(bottom = 30.dp) else Modifier),
                         { state = it }, onGap)
                 }
@@ -85,7 +87,7 @@ fun BasemapPanel(
                 }
             } else if (!consent || state != BasemapState.READY) {
                 offline()
-            } else if (embedded && height >= 152 && !route?.points.isNullOrEmpty()) {
+            } else if (embedded && hasCurrentPosition && height >= 152 && !route?.points.isNullOrEmpty()) {
                 FilledIconButton({ liveCenter++ },
                     Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 39.dp)
                         .semantics { contentDescription = appText(R.string.recenter) },

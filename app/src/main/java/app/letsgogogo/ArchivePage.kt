@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.semantics.Role
@@ -23,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.YearMonth
@@ -37,11 +38,10 @@ internal fun LocalDate.shortDate() = appText(R.string.short_date, monthValue, da
 internal fun timeOf(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
     .format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
 internal fun decimal(value: Double) = String.format(Locale.ROOT, "%.1f", value)
-private fun distanceText(meters: Double) = String.format(Locale.ROOT, "%.2f", meters / 1000)
 private fun PathTotal.rate(sport: Sport): String = when {
     meters <= 0.0 || locatedMs <= 0 -> appText(R.string.gps_distance)
     sport == Sport.CYCLE -> decimal(meters * 3600 / locatedMs) + " km/h"
-    else -> appText(R.string.pace) + duration((locatedMs * 1000 / meters).roundToLong())
+    else -> appText(R.string.pace) + pacePerKm(locatedMs, meters)
 }
 private fun elapsed(ms: Long): String = when {
     ms < 60000 -> appText(R.string.elapsed_seconds, ms / 1000)
@@ -68,7 +68,7 @@ internal fun ArchivePage(scroll: ScrollState, today: LocalDate, monday: LocalDat
             MiniWeek(List(7) { totals[monday.plusDays(it.toLong()).toString()]?.toFloat() }, Coral, weekLabels)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(appText(R.string.total_distance), color = DashboardSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                DashboardNumber(distanceText(meters), "km", 19, color = Coral)
+                DashboardNumber(distanceKm(meters), "km", 19, color = Coral)
             }
         }
         TrendCard(Topic.STEPS, appText(R.string.step_trends), "", { open(ArchiveKind.STEPS) }) {
@@ -193,6 +193,11 @@ internal fun HistoryPage(scroll: ScrollState, monday: LocalDate, week: List<Work
     val paths by key(monday) {
         remember { model.archive.paths(monday) }.collectAsStateWithLifecycle(initialValue = null)
     }
+    val signatures by key(monday) {
+        produceState<Map<Long, WorkoutSignature>>(emptyMap(), week) {
+            value = model.signatures(week)
+        }
+    }
     val filtered = if (selectedDay == null) week else week.filter { it.startDate == selectedDay }
     Column {
         ArchiveTop(appText(R.string.workouts), model::back)
@@ -231,14 +236,22 @@ internal fun HistoryPage(scroll: ScrollState, monday: LocalDate, week: List<Work
                     else -> appText(R.string.no_workouts_this_week)
                 }, color = Muted)
             }
+            val showIcon = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= 370f
             filtered.forEach { workout ->
                 val pending = paths == null && workout.trackingKey != null
                 val path = paths?.get(workout.id)?.takeIf { it.locatedMs > 0 }
                 Row(Modifier.fillMaxWidth().pressClick(.985f) { open(workout) }
-                    .background(CardSurface, archiveShape).padding(16.dp),
+                    .background(CardSurface, archiveShape).padding(horizontal = 14.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
+                    if (showIcon) {
+                        val tint = workout.sport.signatureInk
+                        Box(Modifier.size(36.dp).background(tint.copy(.12f), CircleShape), contentAlignment = Alignment.Center) {
+                            LineIcon(workout.sport.symbol(), tint, Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(10.dp))
+                    }
                     Column(Modifier.weight(1f)) {
-                        Text(workout.sport.title, fontWeight = FontWeight.Bold)
+                        Text(workout.sport.displayName, fontWeight = FontWeight.Bold)
                         Text(dateLabel(workout) + if (path == null) "" else " · " + elapsed(workout.activeMs),
                             color = Muted, fontSize = 12.sp)
                     }
@@ -248,9 +261,13 @@ internal fun HistoryPage(scroll: ScrollState, monday: LocalDate, week: List<Work
                             Spacer(Modifier.size(72.dp, 16.dp).background(InputSurface, CircleShape))
                         }
                     } else Column(horizontalAlignment = Alignment.End) {
-                        Digits(if (path == null) duration(workout.activeMs) else distanceText(path.meters) + " km", 20, color = Coral)
+                        Digits(if (path == null) duration(workout.activeMs) else distanceKm(path.meters) + " km", 18)
                         Text(path?.rate(workout.sport) ?: appText(R.string.duration), color = Muted, fontSize = 12.sp)
                     }
+                    Spacer(Modifier.width(12.dp))
+                    val signature = signatures[workout.id]
+                    if (signature == null) Spacer(Modifier.size(44.dp))
+                    else SignatureGraphic(workout.sport, signature, 44.dp)
                 }
             }
         }

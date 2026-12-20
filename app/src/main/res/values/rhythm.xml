@@ -1,0 +1,25 @@
+<resources>
+    <string name="rhythm_accessible_clock">"24 小时节律钟，当前 %1$s"</string>
+    <string name="rhythm_yesterday">"昨天 "</string>
+    <string name="rhythm_previous">"昨天"</string>
+    <string name="rhythm_days_later">"%1$d 天后 "</string>
+    <string name="rhythm_home">"今日节律 ›"</string>
+    <string name="rhythm_now">"现在"</string>
+    <string name="rhythm_overlap">"选择事项"</string>
+    <string name="rhythm_schedule">"今日安排"</string>
+    <string name="rhythm_adjust">"调整时间"</string>
+    <string name="rhythm_plan_at">"计划 %1$s"</string>
+    <string name="rhythm_actual_at">"实际 %1$s"</string>
+    <string name="rhythm_title">"今日节律"</string>
+    <string name="rhythm_count">"已完成 %1$d/%2$d"</string>
+    <string name="rhythm_collapse">"收起"</string>
+    <string name="rhythm_expand">"展开"</string>
+    <string name="rhythm_outer">"外圈 · 计划"</string>
+    <string name="rhythm_inner">"内圈 · 实际"</string>
+    <string name="rhythm_next">"下一项 · %1$s"</string>
+    <string name="rhythm_active">"有效运动 %1$s"</string>
+    <string name="rhythm_paused">" · 暂停 %1$s"</string>
+    <string name="rhythm_locate">"查看"</string>
+    <string name="rhythm_resume">"查看运动"</string>
+    <string name="rhythm_details">"详情 ›"</string>
+</resources>

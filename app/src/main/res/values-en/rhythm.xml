@@ -1,0 +1,25 @@
+<resources>
+    <string name="rhythm_accessible_clock">"24-hour rhythm dial. Current time %1$s"</string>
+    <string name="rhythm_yesterday">"Yesterday "</string>
+    <string name="rhythm_previous">"Prev."</string>
+    <string name="rhythm_days_later">"Day +%1$d "</string>
+    <string name="rhythm_home">"Daily rhythm ›"</string>
+    <string name="rhythm_now">"Now"</string>
+    <string name="rhythm_overlap">"Choose an item"</string>
+    <string name="rhythm_schedule">"Schedule"</string>
+    <string name="rhythm_adjust">"Adjust times"</string>
+    <string name="rhythm_plan_at">"Planned %1$s"</string>
+    <string name="rhythm_actual_at">"Actual %1$s"</string>
+    <string name="rhythm_title">"Daily rhythm"</string>
+    <string name="rhythm_count">"Done %1$d/%2$d"</string>
+    <string name="rhythm_collapse">"Collapse"</string>
+    <string name="rhythm_expand">"Expand"</string>
+    <string name="rhythm_outer">"Outer · Plan"</string>
+    <string name="rhythm_inner">"Inner · Actual"</string>
+    <string name="rhythm_next">"Next · %1$s"</string>
+    <string name="rhythm_active">"Active %1$s"</string>
+    <string name="rhythm_paused">" · Paused %1$s"</string>
+    <string name="rhythm_locate">"Show"</string>
+    <string name="rhythm_resume">"Workout"</string>
+    <string name="rhythm_details">"Details ›"</string>
+</resources>

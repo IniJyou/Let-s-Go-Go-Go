@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_label">运动签名</string>
+    <string name="signature_expand">放大运动签名</string>
+    <string name="signature_title">我的运动签名</string>
+    <string name="signature_active">运动</string>
+    <string name="signature_turns">%1$d圈</string>
+    <string name="signature_duration">有效时长</string>
+    <string name="signature_clockwise">从正上方顺时针绘制，60 分钟一圈</string>
+    <string name="signature_long">每圈 60 分钟，共 %1$d 圈 + %2$s</string>
+    <string name="signature_ratio">运动占比</string>
+    <string name="signature_no_pause">全程没有暂停，内圈完整</string>
+    <string name="signature_rest">浅色部分为累计暂停 %1$s</string>
+    <string name="signature_speed">分段速度</string>
+    <string name="signature_speed_hint">从顶部顺时针读，越长速度越快</string>
+    <string name="signature_missing">越长越快，无连续定位的时段留空</string>
+    <string name="signature_count">%1$d / %2$d 段</string>
+    <string name="signature_select">点选图案或下方图例，单独查看一层</string>
+    <string name="signature_reset">再次点选当前图层，恢复完整图案</string>
+    <string name="signature_gap_total">中断 %1$d 次 · %2$s</string>
+    <string name="signature_location">定位记录</string>
+    <string name="signature_time_only">本次仅记录运动时间</string>
+    <string name="signature_gap_hint">点按斜纹查看时段</string>
+    <string name="signature_gap_note">中断期间继续计时，未累计里程。</string>
+</resources>

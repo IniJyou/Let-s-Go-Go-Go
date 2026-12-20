@@ -161,6 +161,14 @@ abstract class AppDatabase : RoomDatabase() {
 
 class ActionDenied(message: String) : IllegalStateException(message)
 
+internal fun PlanItem.canShift(linked: Workout?) = !checked && linked == null &&
+    kind != PlanKind.MEDICATION && (kind != PlanKind.SLEEP || wakeMinute != null)
+
+internal fun PlanItem.shiftedBy(minutes: Int): PlanItem? =
+    if (validShift(minuteOfDay, wakeMinute, minutes))
+        copy(minuteOfDay = minuteOfDay + minutes, wakeMinute = wakeMinute?.plus(minutes))
+    else null
+
 class WorkoutStore(private val database: AppDatabase) {
     private val dao = database.workouts()
     private val routes = database.routes()
@@ -184,36 +192,68 @@ class WorkoutStore(private val database: AppDatabase) {
     suspend fun draft() = dao.draft()
 
     suspend fun addPlan(item: PlanItem) {
-        validatePlanTime(item.kind, item.minuteOfDay, item.wakeMinute)
+        validatePlan(item)
         dao.insertPlan(item)
     }
 
-    suspend fun editPlan(id: Long, minuteOfDay: Int, wakeMinute: Int?) = database.withTransaction {
-        val item = editablePlan(id)
-        validatePlanTime(item.kind, minuteOfDay, wakeMinute)
-        dao.updatePlan(item.copy(minuteOfDay = minuteOfDay, wakeMinute = wakeMinute))
+    suspend fun editPlan(original: PlanItem, draft: PlanItem) = database.withTransaction {
+        val (current, saved) = editablePlan(original)
+        // A saved workout is the source of truth for completion, not the manual check flag.
+        val updated = when {
+            saved || current.checked && current.kind == PlanKind.SPORT -> current.copy(minuteOfDay = draft.minuteOfDay)
+            current.checked && current.kind != draft.kind -> throw ActionDenied(appText(R.string.plan_changed_return_to_plans))
+            else -> draft.copy(id = current.id, date = current.date, checked = current.checked)
+        }
+        validatePlan(updated)
+        dao.updatePlan(updated)
     }
 
-    private fun validatePlanTime(kind: PlanKind, minute: Int, wakeMinute: Int?) {
+    // Save and undo use the same optimistic check inside a single Room transaction.
+    internal suspend fun shiftPlans(expected: List<PlanItem>, minutes: Int): List<PlanItem> = database.withTransaction {
+        require(expected.isNotEmpty() && minutes != 0 && expected.distinctBy { it.id }.size == expected.size)
+        val day = java.time.LocalDate.now().toString()
+        val changes = expected.map { before ->
+            if (before.date != day || dao.plan(before.id) != before || !before.canShift(dao.workoutForPlan(before.id))) {
+                throw ActionDenied(appText(R.string.plan_changed_return_to_plans))
+            }
+            val updated = before.shiftedBy(minutes)
+                ?: throw ActionDenied(appText(R.string.shift_blocked, before.displayTitle))
+            validatePlan(updated)
+            updated
+        }
+        changes.forEach { dao.updatePlan(it) }
+        changes
+    }
+
+    private fun validatePlan(item: PlanItem) {
+        val minute = item.minuteOfDay
+        val wakeMinute = item.wakeMinute
+        if (item.title.isBlank()) throw ActionDenied(appText(R.string.enter_a_name))
+        require((item.kind == PlanKind.SPORT) == (item.sport != null))
+        require(item.kind == PlanKind.SLEEP || wakeMinute == null)
         if (minute !in 0 until MINUTES_PER_DAY) throw ActionDenied(appText(R.string.enter_a_valid_time))
-        if (kind == PlanKind.SLEEP) {
+        if (item.kind == PlanKind.SLEEP) {
             if (wakeMinute == null || wakeMinute !in 0 until MINUTES_PER_DAY) throw ActionDenied(appText(R.string.set_a_wake_time_alt))
             if (wakeMinute == minute) throw ActionDenied(appText(R.string.bedtime_and_wake_time_must_differ_alt))
         }
     }
 
-    suspend fun removePlan(id: Long) = database.withTransaction {
-        editablePlan(id)
-        dao.removePlan(id)
+    suspend fun removePlan(original: PlanItem) = database.withTransaction {
+        editablePlan(original)
+        dao.removePlan(original.id)
     }
 
-    private suspend fun editablePlan(id: Long): PlanItem {
+    private suspend fun editablePlan(original: PlanItem): Pair<PlanItem, Boolean> {
+        val id = original.id
         val item = dao.plan(id) ?: throw ActionDenied(appText(R.string.plan_deleted))
+        if (item != original || item.date != java.time.LocalDate.now().toString()) {
+            throw ActionDenied(appText(R.string.plan_changed_return_to_plans))
+        }
         val linked = dao.workoutForPlan(id)
         if (linked != null && linked.phase != Phase.SAVED) {
             throw ActionDenied(appText(R.string.return_to_the_workout_and_save))
         }
-        return item
+        return item to (linked != null)
     }
 
     suspend fun checkPlan(id: Long) = database.withTransaction {

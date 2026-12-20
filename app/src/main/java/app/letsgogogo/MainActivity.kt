@@ -179,9 +179,10 @@ private fun WorkoutApp(model: WorkoutViewModel, records: RecordsState.Loaded) {
 
     BackHandler(screen != Screen.Today) { model.back() }
     LaunchedEffect(message) {
-        message?.let {
-            snackbar.showSnackbar(it, duration = SnackbarDuration.Short)
-            model.clearMessage()
+        message?.let { shown ->
+            val action = if (shown.undo != null) appText(R.string.shift_undo) else null
+            val result = snackbar.showSnackbar(shown.text, actionLabel = action, duration = SnackbarDuration.Short)
+            model.finishMessage(shown, result == SnackbarResult.ActionPerformed)
         }
     }
 
@@ -195,8 +196,13 @@ private fun WorkoutApp(model: WorkoutViewModel, records: RecordsState.Loaded) {
             }
             SnackbarHost(snackbar, Modifier.padding(bottom = bottomSpace)) { data ->
                 Surface(shape = RoundedCornerShape(24.dp), color = CardSurface, shadowElevation = 6.dp) {
-                    Text(data.visuals.message, Modifier.padding(horizontal = 20.dp, vertical = 11.dp),
-                        color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(data.visuals.message, Modifier.weight(1f, fill = false).padding(horizontal = 20.dp, vertical = 11.dp),
+                            color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        data.visuals.actionLabel?.let { label ->
+                            TextButton(data::performAction) { Text(label, color = Sky) }
+                        }
+                    }
                 }
             }
         }
@@ -214,21 +220,27 @@ private fun WorkoutApp(model: WorkoutViewModel, records: RecordsState.Loaded) {
                     when (visible) {
                         Screen.Today -> todayState.SaveableStateProvider("today") {
                             TodayPage(today, todayScroll, journal, sensor, plans, workouts, weekRecords(saved, thisMonday),
-                                walked, meters, model, ::openHistory)
+                                walked, meters, model, ::openHistory, records.previousPlans)
                         }
                         is Screen.Quick, is Screen.Entry -> Unit
                         Screen.Home, is Screen.Prepare -> SportPage(
                             homeScroll, weekRecords(saved, thisMonday), meters, draft, visible as? Screen.Prepare,
                             model, ::openHistory
                         )
-                        Screen.Plan -> PlanPage(
-                            today, plans, workouts, model::back,
-                            add = { model.show(Screen.Editor(null)) },
-                            edit = { model.show(Screen.Editor(it)) },
-                            check = model::checkPlan,
-                            start = { item -> item.sport?.let { model.prepare(it, item.id, Screen.Plan) } },
-                            returnTo = { model.showWorkout(it, Screen.Plan) }
-                        )
+                        Screen.Plan -> todayState.SaveableStateProvider("plans") {
+                            PlanPage(
+                                today, plans, workouts, model::back,
+                                add = { model.show(Screen.Editor(null)) },
+                                edit = { model.show(Screen.Editor(it)) },
+                                check = model::checkPlan,
+                                start = { item -> item.sport?.let { model.prepare(it, item.id, Screen.Plan) } },
+                                returnTo = { model.showWorkout(it, Screen.Plan) },
+                                night = journal.night, previousPlans = records.previousPlans,
+                                adjust = { model.show(Screen.AdjustPlans) }
+                            )
+                        }
+                        Screen.AdjustPlans -> PlanShiftPage(today, plans, workouts, journal.night, records.previousPlans,
+                            model::back, model::shiftPlans)
                         Screen.Settings -> SettingsPage(model)
                         Screen.Permissions -> PermissionsPage(model::back)
                         Screen.About -> AboutPage(model::back)
@@ -245,7 +257,8 @@ private fun WorkoutApp(model: WorkoutViewModel, records: RecordsState.Loaded) {
                             select = { selectedDay = it },
                             open = { model.showWorkout(it, visible) }
                         )
-                        is Screen.Editor -> PlanEditor(visible.item, model::back, model::savePlan, model::removePlan, visible.initial)
+                        is Screen.Editor -> PlanEditor(visible.item, model::back, model::savePlan, model::removePlan, visible.initial,
+                            hasSavedWorkout = visible.item != null && saved.any { it.planItemId == visible.item.id })
                         is Screen.Live -> workouts.firstOrNull { it.id == visible.id }?.let {
                             val route = activeRoute(it, model, live = true)
                             LivePage(it, route, model::back, { model.togglePause(it.id) }, { model.finish(it.id) })
@@ -268,7 +281,9 @@ private fun WorkoutApp(model: WorkoutViewModel, records: RecordsState.Loaded) {
                 }
             }
             if (entry != null) {
-                JournalEditor(entry.kind, today, journal, model::back) { model.record(entry, it) }
+                JournalEditor(entry.kind, today, journal, model::back, openedOn = entry.openedOn) {
+                    model.record(entry, it)
+                }
             }
             (screen as? Screen.Quick)?.let { menu ->
                 QuickMenu(model::back, { model.show(Screen.Editor(null, menu)) }) {

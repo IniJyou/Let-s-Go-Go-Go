@@ -1,0 +1,26 @@
+<resources>
+    <string name="mood_add_word">＋ 自定义</string>
+    <string name="mood_new_word">自定义心情词</string>
+    <string name="mood_word">心情词</string>
+    <string name="mood_word_hint">例如，松了口气</string>
+    <string name="mood_word_limit">最多 8 个字，添加后可重复使用</string>
+    <string name="mood_duplicate">已有「%1$s」，可以直接选用</string>
+    <string name="mood_word_hold">长按自定义心情词可删除</string>
+    <string name="mood_remove_word">删除心情词</string>
+    <string name="mood_confirm_remove">删除「%1$s」？</string>
+    <string name="mood_keep_history">以前的心情记录会保留这个词。</string>
+    <string name="mood_personalization">个性化</string>
+    <string name="mood_pattern">心情花纹</string>
+    <string name="mood_follow">跟随心情</string>
+    <string name="mood_twilight">暮光紫</string>
+    <string name="mood_blossom">樱花粉</string>
+    <string name="mood_ocean">海洋蓝</string>
+    <string name="mood_mint">薄荷绿</string>
+    <string name="mood_sunset">日落橙</string>
+    <string name="mood_sun">暖阳黄</string>
+    <string name="mood_back_to_palette">返回预设色</string>
+    <string name="mood_hue">色相</string>
+    <string name="mood_saturation">饱和度</string>
+    <string name="mood_brightness">明度</string>
+    <string name="mood_pattern_scope">只改变记录心情时的花纹颜色。评分、首页、月历和历史记录保持不变。</string>
+</resources>

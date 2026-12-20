@@ -39,7 +39,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal const val MINUTES_PER_DAY = 24 * 60
 private const val DRAG_STEP = 5
 private const val RING_RATIO = 0.80f
 private val Night = Color(0xff17233d)

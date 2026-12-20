@@ -1,35 +1,42 @@
 # Let’s Go Go Go
 
-一款面向校园生活的轻量 Android 运动助手。把晚上的拉伸放进「今日计划」，到点就从计划开始计时。保存后，计划会自动打勾，本周记录也会多出这次运动。
+一款面向校园生活的轻量 Android 运动助手。把拉伸放进「今日计划」，到点从计划开始计时。保存后，计划会自动打勾。打开「今日节律」，就能对照原计划和实际运动时间。
 
-**[下载 Android 1.0.0 正式版 APK](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/download/v1.0.0/LetsGoGoGo-1.0.0-offline.apk)**　·　[发布说明](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/tag/v1.0.0)　·　[迭代记录](docs/iteration-log.md)　·　[从源码构建](#构建与运行)
+**[下载 Android 1.1.0 正式版 APK](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/download/v1.1.0/LetsGoGoGo-1.1.0-offline-full.apk)**　·　[发布说明](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/tag/v1.1.0)　·　[迭代记录](docs/iteration-log.md)　·　[从源码构建](#构建与运行)
 
-Android 8.0 及以上 · 8.30 MiB · 2026-12-17 发布。公开版无需注册或配置 Key，支持 GPS 记录和离线轨迹预览，不含高德 SDK 或联网底图。
+Android 8.0 及以上 · 9.43 MiB · 2026-12-20 发布。无需注册或配置 Key，支持 GPS 记录和离线轨迹预览，不含高德 SDK 或联网底图。
 
-| 今日 | 运动计时 | 本周记录 |
+| 今日节律 | 运动签名 | 本周记录 |
 | :---: | :---: | :---: |
-| <img src="docs/evidence/v1.0.0/offline-home.png" width="240" alt="今日页的运动时长、计划和睡眠卡片"> | <img src="docs/evidence/v1.0.0/offline-running.png" width="240" alt="羽毛球计时页的时长、暂停和长按结束按钮"> | <img src="docs/evidence/v1.0.0/offline-restart-week.png" width="240" alt="重启后在本周记录中找到刚保存的羽毛球运动"> |
-| 安排运动、饮食和作息 | 计时、暂停，长按结束 | 按周查看，点日期筛选 |
+| <img src="docs/evidence/v1.1.0/rhythm.png" width="240" alt="24 小时钟面外圈显示计划，内圈显示实际记录"> | <img src="docs/evidence/v1.1.0/full-new-saved.png" width="240" alt="羽毛球详情显示运动签名、时长、暂停和计划完成标记"> | <img src="docs/evidence/v1.1.0/full-rc-recheck.png" width="240" alt="本周六次运动的项目、里程、时长和签名"> |
+| 对照计划与实际作息 | 回看运动与暂停时间 | 按周查看，点日期筛选 |
 
-以上截图来自 1.0.0 离线版的模拟器测试。[查看完整测试过程](docs/evidence/v1.0.0/checks.md) · [深色模式预览](docs/evidence/v0.9.0/today-dark.png)
+截图来自 1.1.0 离线版模拟器测试，使用示例记录。[查看升级前后对照](docs/evidence/v1.1.0/checks.md)
+
+## 1.1.0 更新
+
+- **今日节律**　点首页的小钟面，在同一张 24 小时表盘上查看计划、实际运动和睡眠。
+- **计划编辑与时间拨盘**　临时加课时，选中晚饭和拉伸，一次往后挪半小时。保存前可以预览，保存后可立即撤销。
+- **运动签名与定位中断**　五种运动都有自己的签名。户外记录有定位缺口时，点时间轴上的斜纹可查看中断时段。
+- **心情记录**　保存常用心情词，在设置中预览和更换心情花纹配色。
 
 ## 安装与升级
 
-首次安装请在 [v1.0.0 Release](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/tag/v1.0.0) 的 Assets 中下载 `LetsGoGoGo-1.0.0-offline.apk`，在 Android 手机上打开并按系统提示安装。源码压缩包用于开发。日常记录保存在本机。
-
-> **正在用 0.9.4 试用版？** 试用版和正式版的签名不同，公开 APK 无法直接覆盖试用版。若要保留旧记录，请勿卸载或清除数据。可以先在另一台设备上体验 1.0.0。
+- **首次安装**　从 [v1.1.0 Release](https://github.com/IniJyou/Let-s-Go-Go-Go/releases/tag/v1.1.0) 的 Assets 下载 `LetsGoGoGo-1.1.0-offline-full.apk`，在 Android 手机上打开并按提示安装。
+- **已安装 1.0.0 正式版**　先保存正在进行的运动，再直接覆盖安装。记录保存在本机，无需卸载旧版。
+- **仍在使用 0.9.4 试用版**　试用版签名不同，无法直接覆盖。需要保留记录时，请勿卸载或清除应用数据。
 
 <details>
 <summary>核对安装包与签名</summary>
 
-| 项目 | 1.0.0 离线版 |
+| 项目 | 1.1.0 离线版 |
 | --- | --- |
-| 包名与版本号 | `app.letsgogogo` · 21 |
-| 文件大小 | 8,707,126 字节 |
-| APK SHA-256 | `FF10EC6BB53E5E8C5A9D942036C780E53DB6373DAD736AFE99904B7A0D9C3C77` |
+| 包名与版本号 | `app.letsgogogo` · 29 |
+| 文件大小 | 9,891,206 字节 |
+| APK SHA-256 | `D1902C171585E1D439058E0A3679C231DAE2A6A14B81BC98CCC1A51881A5CCA2` |
 | 发布证书 SHA-256 | `404FAF01DA24BB2587156DF8882F333D958A0E6D7457DE08B26214660B06F0A2` |
 
-在 Windows 的下载目录运行 `Get-FileHash .\LetsGoGoGo-1.0.0-offline.apk -Algorithm SHA256`，将结果与 APK SHA-256 对照。
+在 Windows 的下载目录运行 `Get-FileHash .\LetsGoGoGo-1.1.0-offline-full.apk -Algorithm SHA256`，将结果与 APK SHA-256 对照。
 
 </details>
 
@@ -50,6 +57,7 @@ Android 8.0 及以上 · 8.30 MiB · 2026-12-17 发布。公开版无需注册�
 | 功能与界面 | [首版需求](docs/requirements.md) · [页面和交互设计](docs/ui-spec.md) |
 | 实现方式 | [架构与本地存储](docs/architecture.md) · [Android 源码](app/src/) · [Room 数据库结构](app/schemas/) |
 | 测试与改进 | [可用性测试任务](docs/test-plan.md) · [各版改动](docs/iteration-log.md) · [定位检查](tools/checks/) |
+| 第三次迭代 | [十项改进](docs/iteration-3-plan.md) · [首批修复](docs/evidence/v1.1.0-rc.1/checks.md) · [剩余九项](docs/evidence/v1.1.0-rc.2/checks.md) · [正式包检查](docs/evidence/v1.1.0/checks.md) |
 | 发布前走查 | [0.9.3 的四项修复](docs/evidence/v0.9.3/checks.md) · [0.9.4 的十项复测](docs/evidence/v0.9.4/checks.md) |
 
 ## 开发环境
@@ -61,7 +69,7 @@ Android 8.0 及以上 · 8.30 MiB · 2026-12-17 发布。公开版无需注册�
 | 构建 | JDK 17 或 21，Gradle Wrapper 8.11.1，Android Gradle Plugin 8.10.1，SDK API 36，Build Tools 36.0.0 |
 | 依赖 | Kotlin 2.0.21，Compose BOM 2025.01.00，Room 2.7.2，KSP 2.0.21-1.0.28 |
 | 当前包名与系统版本 | `app.letsgogogo`，最低 API 26，目标 API 36。已在 API 26 模拟器上试用 |
-| 验证环境 | 离线版在 Android 8.0 模拟器验证安装和记录保存。高德版在 Redmi K70（Android 16）完成升级和实际运动验收 |
+| 验证环境 | Android 8.0 模拟器验证离线包全新安装及从 1.0.0、rc.2 覆盖升级。作者在 Redmi K70（Android 16）上验收 1.1.0 高德版，确认原有数据保留 |
 | 地图 | 离线轨迹预览，高德底图可通过本机 Key 启用 |
 
 Android Studio 与 SDK 的选装依据实际构建配置。Android 16 真机用于优先验收。 [Android 16 SDK 配置](https://developer.android.com/about/versions/16/setup-sdk)
@@ -97,6 +105,14 @@ adb -d install -r .\app\build\amap\outputs\apk\debug\app-debug.apk
 
 ## 构建 Release 包
 
-GitHub Release 只分发离线版。课程交付的高德版包含 Android Key。两种版本使用相同包名和发布证书，不能在同一用户空间内作为两个应用并存。
+GitHub Release 仅提供无 Key 的离线 APK。高德版与离线版共用包名和发布证书，无法在同一用户空间内作为两个应用并存。
 
-独立构建可运行 `.\gradlew.bat '-Pamap.offline=true' :app:assembleRelease :app:lintRelease`。需要高德版时先配置本机 Key，再省去 `-Pamap.offline=true`。Gradle 产物默认未签名。开发者可使用自己的证书[签署 APK](https://developer.android.com/tools/apksigner)。项目维护者使用[本地签名脚本](tools/Sign-Release.ps1)，正式签名库不随项目分发。
+从公开源码构建离线版，无需本机高德配置或额外媒体文件。
+
+```powershell
+.\gradlew.bat '-Pamap.offline=true' :app:assembleRelease :app:lintRelease
+```
+
+Gradle 产物默认未签名。开发者可使用自己的证书[签署 APK](https://developer.android.com/tools/apksigner)。自行签名的 APK 无法直接覆盖由项目正式证书签名的安装包。项目维护者使用[本地签名脚本](tools/Sign-Release.ps1)，正式签名库不随项目分发。
+
+首次构建完成后，在 PowerShell 中运行 `.\tools\checks\Test-PlanTime.ps1` 可以复查十组 Kotlin 用例，包括计划调时、节律、运动签名、心情、配速、定位状态及静止漂移过滤。

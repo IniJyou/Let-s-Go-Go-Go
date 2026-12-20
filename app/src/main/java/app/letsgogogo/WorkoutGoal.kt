@@ -34,10 +34,10 @@ data class WorkoutGoal(val meters: Int? = null, val seconds: Int? = null) {
     }
 
     fun progress(ms: Long, distance: Double): Float? = when {
-        seconds != null -> ms / (seconds * 1000f)
-        meters != null -> (distance / meters).toFloat()
+        seconds != null -> goalFraction(ms.toDouble(), seconds * 1000.0)
+        meters != null -> goalFraction(distance, meters.toDouble())
         else -> null
-    }?.coerceIn(0f, 1f)
+    }
 }
 
 val Workout.goal get() = WorkoutGoal(goalMeters, goalSeconds)

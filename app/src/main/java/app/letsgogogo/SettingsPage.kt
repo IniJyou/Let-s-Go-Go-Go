@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +106,7 @@ private fun PreferenceRow(title: String, value: String? = null, open: (() -> Uni
 @Composable
 internal fun SettingsPage(model: WorkoutViewModel) {
     val options = DisplayOptions
+    var choosingPattern by rememberSaveable { mutableStateOf(false) }
     Column {
         DetailBar(appText(R.string.settings), model::back)
         DetailBody {
@@ -112,6 +114,13 @@ internal fun SettingsPage(model: WorkoutViewModel) {
                 options.appearance.ordinal) { options.chooseAppearance(Appearance.entries[it]) }
             PreferenceGroup(appText(R.string.language), listOf("简体中文", "English"),
                 if (options.useEnglish) 1 else 0) { options.chooseEnglish(it == 1) }
+            Column(Modifier.dashboardCard()) {
+                Text(appText(R.string.mood_personalization), Modifier.padding(start = 16.dp, top = 14.dp),
+                    fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                PreferenceRow(appText(R.string.mood_pattern), moodPatternName(options.moodPatternColor)) {
+                    choosingPattern = true
+                }
+            }
             Column(Modifier.dashboardCard()) {
                 PreferenceRow(appText(R.string.permissions)) { model.show(Screen.Permissions) }
                 HorizontalDivider(Modifier.padding(start = 16.dp), color = Hairline)
@@ -121,6 +130,7 @@ internal fun SettingsPage(model: WorkoutViewModel) {
             }
         }
     }
+    if (choosingPattern) MoodPatternSheet { choosingPattern = false }
 }
 
 private fun Context.openExternal(intent: Intent) {
@@ -192,24 +202,26 @@ internal fun PermissionsPage(back: () -> Unit) {
 @Composable
 internal fun AboutPage(back: () -> Unit) {
     val context = LocalContext.current
-    Column {
-        DetailBar(appText(R.string.about_app), back)
-        DetailBody {
-            Column(Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppMark(84.dp)
-                Text(appText(R.string.app_name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("${appText(R.string.app_version)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    fontSize = 14.sp, color = Muted)
-                Text(appText(R.string.about_intro), color = Muted, textAlign = TextAlign.Center, fontSize = 14.sp)
-            }
-            DetailCard {
-                Text(appText(R.string.local_data), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(appText(R.string.storage_note), color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
-            }
-            Column(Modifier.dashboardCard()) {
-                PreferenceRow(appText(R.string.project_link)) {
-                    context.openExternal(Intent(Intent.ACTION_VIEW, "https://github.com/IniJyou/Let-s-Go-Go-Go".toUri()))
+    AboutEgg { mark ->
+        Column {
+            DetailBar(appText(R.string.about_app), back)
+            DetailBody {
+                Column(Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    mark()
+                    Text(appText(R.string.app_name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("${appText(R.string.app_version)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        fontSize = 14.sp, color = Muted)
+                    Text(appText(R.string.about_intro), color = Muted, textAlign = TextAlign.Center, fontSize = 14.sp)
+                }
+                DetailCard {
+                    Text(appText(R.string.local_data), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(appText(R.string.storage_note), color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
+                }
+                Column(Modifier.dashboardCard()) {
+                    PreferenceRow(appText(R.string.project_link)) {
+                        context.openExternal(Intent(Intent.ACTION_VIEW, "https://github.com/IniJyou/Let-s-Go-Go-Go".toUri()))
+                    }
                 }
             }
         }

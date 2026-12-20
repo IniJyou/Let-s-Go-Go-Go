@@ -1,0 +1,26 @@
+<resources>
+    <string name="shift_saved">"已调整 %1$d 项计划"</string>
+    <string name="shift_undo">"撤销"</string>
+    <string name="shift_restored">"已恢复原时间"</string>
+    <string name="shift_blocked">"%1$s 的时间会跨日，请减小调整量"</string>
+    <string name="shift_pick">"选择计划"</string>
+    <string name="shift_count">"已选 %1$d 项"</string>
+    <string name="shift_preview">"节律预览"</string>
+    <string name="shift_same">"部分计划时间相同，仍可保存"</string>
+    <string name="shift_other">"不可调整"</string>
+    <string name="shift_none">今天没有可以批量调整的计划。</string>
+    <string name="shift_early">"提前"</string>
+    <string name="shift_late">"推迟"</string>
+    <string name="shift_early_hint">"↶ 逆时针提前"</string>
+    <string name="shift_late_hint">"顺时针推迟 ↷"</string>
+    <string name="shift_plus">"+15分钟"</string>
+    <string name="shift_minus">"−15分钟"</string>
+    <string name="shift_zero">"归零"</string>
+    <string name="shift_amount">"调整量"</string>
+    <string name="shift_step">"请按 5 分钟为单位输入"</string>
+    <string name="shift_units">"分钟"</string>
+    <string name="shift_confirm">"确定"</string>
+    <string name="shift_invalid">"超出当天"</string>
+    <string name="shift_linked">"已关联运动"</string>
+    <string name="shift_fixed">"请单独编辑"</string>
+</resources>

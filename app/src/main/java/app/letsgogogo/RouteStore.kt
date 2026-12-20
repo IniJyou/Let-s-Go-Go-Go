@@ -10,11 +10,11 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 
-const val FIX_TIMEOUT_MS = 10_000L
 private const val MAX_FIX_AGE_MS = 5_000L
 
 fun Location.validFix(now: Long = SystemClock.elapsedRealtime()): GpsFix? {
@@ -70,6 +70,12 @@ interface RouteDao {
     @Query("SELECT * FROM track_points WHERE workoutId = :id ORDER BY offsetMs")
     fun points(id: Long): Flow<List<TrackPoint>>
 
+    @Query("""
+        SELECT workoutId, offsetMs, linkMs, linkMeters FROM track_points
+        WHERE workoutId IN (:ids) AND linkMs > 0 ORDER BY workoutId, offsetMs
+    """)
+    suspend fun signatureLinks(ids: List<Long>): List<SignatureLink>
+
     @Query("SELECT * FROM location_gaps WHERE workoutId = :id ORDER BY startMs")
     fun gaps(id: Long): Flow<List<LocationGap>>
 
@@ -121,6 +127,15 @@ class RouteStore(private val database: AppDatabase) {
 
     fun weeklyDistance(start: String, end: String) = routes.savedDistance(start, end)
 
+    // Read the week once, without subscribing every row to full GPS coordinates.
+    internal suspend fun signatures(week: List<Workout>): Map<Long, WorkoutSignature> = withContext(Dispatchers.Default) {
+        val links = week.filter { it.phase == Phase.SAVED && it.sport.outdoor && it.trackingKey != null }
+            .map { it.id }.chunked(500).flatMap { routes.signatureLinks(it) }.groupBy { it.workoutId }
+        week.associate { item ->
+            item.id to workoutSignature(item.activeMs, item.pausedMs, links[item.id].orEmpty().asSequence())
+        }
+    }
+
     suspend fun accept(id: Long, key: String, fix: GpsFix) = database.withTransaction {
         val workout = workouts.workout(id) ?: return@withTransaction
         val begin = workout.trackBeginMs ?: return@withTransaction
@@ -132,10 +147,9 @@ class RouteStore(private val database: AppDatabase) {
         val last = routes.lastPoint(id)
         if (last != null && offset <= last.offsetMs) return@withTransaction
         val existingGap = routes.openGap(id)
-        val reference = maxOf(window - begin, last?.offsetMs ?: 0L)
-        val timedOut = offset - reference >= FIX_TIMEOUT_MS
+        val missedSince = gapStartInWindow(window - begin, last?.offsetMs, offset)
         if (existingGap != null && offset <= existingGap.startMs) return@withTransaction
-        val consecutive = last != null && last.offsetMs >= window - begin && !timedOut && existingGap == null
+        val consecutive = last != null && last.offsetMs >= window - begin && missedSince == null && existingGap == null
         val previous = last?.takeIf { consecutive }?.let {
             GpsFix(it.lat, it.lon, begin + it.offsetMs, it.accuracy)
         }
@@ -146,8 +160,8 @@ class RouteStore(private val database: AppDatabase) {
 
         if (existingGap != null) {
             routes.closeGap(id, offset)
-        } else if (timedOut) {
-            routes.insertGap(LocationGap(id, reference, offset))
+        } else if (missedSince != null) {
+            routes.insertGap(LocationGap(id, missedSince, offset))
         }
         val segment = if (last == null) 0 else last.segment + if (consecutive) 0 else 1
         routes.insertPoint(TrackPoint(id, offset, segment, accepted.lat, accepted.lon, accepted.accuracy, meters, linkMs))
@@ -163,8 +177,8 @@ class RouteStore(private val database: AppDatabase) {
         }
         val now = SystemClock.elapsedRealtime()
         val offset = now - begin
-        val from = maxOf(window - begin, routes.lastPoint(id)?.offsetMs ?: 0L)
-        if (offset <= from || (!providerDisabled && offset - from < FIX_TIMEOUT_MS)) return@withTransaction
+        val from = gapStartInWindow(window - begin, routes.lastPoint(id)?.offsetMs, offset, providerDisabled)
+            ?: return@withTransaction
         routes.insertGap(LocationGap(id, from))
         workouts.updateWorkout(workout.checkpoint(now))
     }

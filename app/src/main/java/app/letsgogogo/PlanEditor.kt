@@ -2,6 +2,7 @@ package app.letsgogogo
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,23 +32,28 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Composable
 fun PlanEditor(
     item: PlanItem?, back: () -> Unit,
     save: (PlanItem?, Int, Int?, PlanKind, Sport, String) -> Unit,
-    delete: (Long) -> Unit, initialKind: PlanKind = PlanKind.SPORT
+    delete: (Long) -> Unit, initialKind: PlanKind = PlanKind.SPORT,
+    hasSavedWorkout: Boolean = false
 ) {
+    val completed = item?.checked == true || hasSavedWorkout
+    val timeOnly = completed && item?.kind == PlanKind.SPORT
     var kind by rememberSaveable(item?.id) { mutableStateOf(item?.kind ?: initialKind) }
     var sport by rememberSaveable(item?.id) { mutableStateOf(item?.sport ?: Sport.BADMINTON) }
     var names by rememberSaveable(item?.id) {
-        mutableStateOf<Map<PlanKind, String>>(if (item == null) emptyMap() else mapOf(item.kind to item.title))
+        mutableStateOf<Map<PlanKind, String>>(
+            if (item == null || (item.kind == PlanKind.SLEEP && item.title == baseText(R.string.sleep_plan))) emptyMap()
+            else mapOf(item.kind to item.title)
+        )
     }
     val name = names[kind].orEmpty()
     var bedtime by rememberSaveable(item?.id) { mutableIntStateOf(item?.minuteOfDay ?: 23 * 60) }
-    var wakeTime by rememberSaveable(item?.id) { mutableStateOf(if (item == null) 7 * 60 else item.wakeMinute) }
+    var wakeTime by rememberSaveable(item?.id) { mutableStateOf(if (item?.kind == PlanKind.SLEEP) item.wakeMinute else 7 * 60) }
     val initial = remember(item?.id) { item?.minuteOfDay ?: LocalTime.now().toSecondOfDay() / 60 }
     var hour by rememberSaveable(item?.id) { mutableIntStateOf(initial / 60) }
     var minute by rememberSaveable(item?.id) { mutableIntStateOf(initial % 60) }
@@ -65,14 +72,16 @@ fun PlanEditor(
     val valid = if (isSleep) wakeTime != null && wakeTime != bedtime
         else (!typing || typedValid) && (kind == PlanKind.SPORT || name.isNotBlank())
     Column {
-        DetailBar(if (item == null) appText(R.string.new_plan) else appText(R.string.edit_time), back,
+        DetailBar(if (item == null) appText(R.string.new_plan) else appText(R.string.edit_plan), back,
             if (item == null) appText(R.string.add_alt) else appText(R.string.save), enabled = valid, cancel = true) {
             save(item, if (isSleep) bedtime else currentMinute, wakeTime.takeIf { isSleep }, kind, sport, name)
         }
         DetailBody {
-            if (item == null) {
+            if (!timeOnly) {
                 DetailCard {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (completed) {
+                        Text(kind.title, fontSize = 16.sp, color = kind.tint, fontWeight = FontWeight.Bold)
+                    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PlanKind.entries.forEach { option ->
                             val selected = kind == option
                             Column(Modifier.weight(1f).pressSelect(selected, Role.RadioButton) { kind = option }
@@ -101,10 +110,12 @@ fun PlanEditor(
                     }
                 }
             } else {
-                Row(Modifier.fillMaxWidth().dashboardCard().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (isSleep) TopicIcon(Topic.SLEEP, 23.dp)
-                    else LineIcon(item.sport?.symbol() ?: item.kind.icon, kind.tint, Modifier.size(23.dp))
-                    Text(item.displayTitle, Modifier.padding(start = 10.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                DetailCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LineIcon(item.sport?.symbol() ?: item.kind.icon, kind.tint, Modifier.size(23.dp))
+                        Text(item.displayTitle, Modifier.padding(start = 10.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(appText(R.string.edit_completed_plan), color = Muted, fontSize = 13.sp)
                 }
             }
 
@@ -169,27 +180,24 @@ private fun PlanSports(selected: Sport, pick: (Sport) -> Unit) {
     }
 }
 
-private const val SHORT_HAND_FRACTION = 0.49f
-
 private fun dialDirection(turn: Float): Offset {
     val angle = turn * 2 * PI - PI / 2
     return Offset(cos(angle).toFloat(), sin(angle).toFloat())
 }
 
+private fun Offset.dialTurn() = ((atan2(x, -y) / (2 * PI) + 1) % 1).toFloat()
+
 @Composable
 private fun ClockPicker(hour: Int, minute: Int, setHour: (Int) -> Unit, setMinute: (Int) -> Unit) {
     var choosingHour by rememberSaveable { mutableStateOf(true) }
+    var dragTurn by remember { mutableStateOf<Float?>(null) }
+    val view = LocalView.current
     val period = if (hour >= 12) 12 else 0
-    val shortDirection by rememberUpdatedState(dialDirection(hour % 12 / 12f + minute / 720f))
-    val choose by rememberUpdatedState<(Offset, Offset) -> Unit> { position, center ->
-        val delta = position - center
-        if (delta.getDistance() >= 9f) {
-            val turn = (atan2(delta.x, -delta.y) / (2 * PI) + 1) % 1
-            if (choosingHour) setHour((turn * 12).roundToInt() % 12 + period)
-            else setMinute((turn * 60).roundToInt() % 60)
-        }
+    val currentTime by rememberUpdatedState(hour * 60 + minute)
+    val setTime by rememberUpdatedState { time: Int ->
+        setHour(time / 60)
+        setMinute(time % 60)
     }
-    val advance by rememberUpdatedState { if (choosingHour) choosingHour = false }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,33 +219,52 @@ private fun ClockPicker(hour: Int, minute: Int, setHour: (Int) -> Unit, setMinut
                     val hint = if (choosingHour) appText(R.string.tap_or_drag_the_short_hand) else appText(R.string.tap_or_drag_the_long_hand)
                     contentDescription = appText(R.string.clock_hint, clockTime(hour * 60 + minute), hint)
                 }
-                .pointerInput(Unit) {
+                .pointerInput(view) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         val middle = Offset(size.width / 2f, size.height / 2f)
-                        // The short hand moves with the minutes. A tap on it confirms the current
-                        // hour, while the outer labels still select the nearest whole hour.
                         val delta = down.position - middle
-                        val axis = shortDirection
-                        val length = minOf(middle.x, middle.y) * SHORT_HAND_FRACTION
-                        val along = (delta.x * axis.x + delta.y * axis.y).coerceIn(0f, length)
-                        var holdingHand = choosingHour && (delta - axis * along).getDistance() <= 9.dp.toPx()
-                        if (!holdingHand) choose(down.position, middle)
+                        val radius = minOf(middle.x, middle.y)
+                        val distance = delta.getDistance()
+                        if (distance < 9.dp.toPx() || distance > radius) return@awaitEachGesture
+                        val gesture = PlanClockGesture(currentTime, choosingHour, delta.dialTurn(), distance / radius)
                         down.consume()
-                        do {
-                            val event = awaitPointerEvent()
-                            val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (pointer.isConsumed) break
-                            if (holdingHand && (pointer.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                                holdingHand = false
+                        var dragging = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (pointer.isConsumed) break
+                                pointer.consume()
+                                if (!dragging && (pointer.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                    dragging = true
+                                    choosingHour = gesture.dragHour
+                                }
+                                val offset = pointer.position - middle
+                                if (dragging && offset.getDistance() >= 9.dp.toPx()) {
+                                    val turn = offset.dialTurn()
+                                    dragTurn = turn
+                                    val before = gesture.time
+                                    gesture.dragTo(turn)
+                                    val after = gesture.time
+                                    setTime(after)
+                                    // Count the boundary we arrive at, not the one we just left.
+                                    val bias = if (after < before) 4 else 0
+                                    if (before / 60 != after / 60) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                    } else if ((before + bias) / 5 != (after + bias) / 5) {
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                }
+                                if (!pointer.pressed) {
+                                    if (!dragging) setTime(gesture.tap())
+                                    choosingHour = false
+                                    break
+                                }
                             }
-                            if (!holdingHand) choose(pointer.position, middle)
-                            pointer.consume()
-                            if (!pointer.pressed) {
-                                if ((pointer.position - middle).getDistance() >= 9f) advance()
-                                break
-                            }
-                        } while (true)
+                        } finally {
+                            dragTurn = null
+                        }
                     }
                 }
         ) {
@@ -253,8 +280,10 @@ private fun ClockPicker(hour: Int, minute: Int, setHour: (Int) -> Unit, setMinut
                     hand(index / 60f, radius - 5.dp.toPx() - length), 1.dp.toPx()
                 )
             }
-            val short = center + shortDirection * (radius * SHORT_HAND_FRACTION)
-            val long = hand(minute / 60f, radius * 0.71f)
+            val shortTurn = dragTurn?.takeIf { choosingHour } ?: (hour % 12 / 12f + minute / 720f)
+            val longTurn = dragTurn?.takeIf { !choosingHour } ?: (minute / 60f)
+            val short = hand(shortTurn, radius * SHORT_HAND_FRACTION)
+            val long = hand(longTurn, radius * LONG_HAND_FRACTION)
             drawLine(if (choosingHour) Coral else Muted, center, short, 6.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
             drawLine(if (!choosingHour) Coral else Muted, center, long, 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
             drawCircle(Coral, 5.dp.toPx(), center)

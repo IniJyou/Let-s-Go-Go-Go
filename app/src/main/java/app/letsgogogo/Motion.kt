@@ -52,6 +52,7 @@ private fun Screen.parent(): Screen? = when (this) {
     is Screen.Entry -> origin
     is Screen.Quick -> origin
     Screen.Plan -> Screen.Today
+    Screen.AdjustPlans -> Screen.Plan
     else -> null
 }
 

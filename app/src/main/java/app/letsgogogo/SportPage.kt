@@ -12,12 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
 import kotlin.math.roundToInt
 
 val Sport.displayName get() = if (this == Sport.WALK) appText(R.string.outdoor_walk) else title
@@ -26,6 +27,26 @@ val SportGreen = Color(0xff2ac45d)
 val SportCard = DashboardCard
 
 internal fun activityMinutes(ms: Long) = if (ms in 1..59_999L) "<1" else (ms / 60_000).toString()
+
+// Leave room for the unit and the last metre on compact dashboard cards.
+@Composable
+internal fun WorkoutNumber(value: String, unit: String = "", size: Int = 23) {
+    BoxWithConstraints { FittedWorkoutNumber(maxWidth, value, unit, size) }
+}
+
+@Composable
+internal fun FittedWorkoutNumber(width: Dp, value: String, unit: String, size: Int) {
+    val room = width.value / LocalDensity.current.fontScale
+    val unitWidth = if (unit.isBlank()) 0 else if (size > 25) 31 else 26
+    val glyphs = value.length.coerceAtLeast(1) * .58f
+    val fitted = ((room - unitWidth) / glyphs).toInt()
+    if (unit.isNotEmpty() && fitted < 11) {
+        Column {
+            DashboardNumber(value, size = (room / glyphs).toInt().coerceIn(9, size))
+            Text(unit, color = DashboardSecondary, fontSize = 11.sp, lineHeight = 14.sp)
+        }
+    } else DashboardNumber(value, unit, fitted.coerceIn(10, size))
+}
 
 @Composable
 fun SportPage(
@@ -127,14 +148,14 @@ private fun WeekStrip(week: List<Workout>, meters: Double, history: () -> Unit) 
         .padding(vertical = 13.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         val ms = week.sumOf { it.activeMs }
         val stats = listOf(
-            String.format(Locale.ROOT, "%.2f", meters/1000) to appText(R.string.weekly_km),
+            distanceKm(meters) to appText(R.string.weekly_km),
             week.size.toString() to appText(R.string.workouts_alt),
             activityMinutes(ms) to appText(R.string.total_min)
         )
         stats.forEachIndexed { index, (value, name) ->
             if (index > 0) Box(Modifier.size(.5.dp, 38.dp).background(Hairline))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                DashboardNumber(value, size = 20)
+                    WorkoutNumber(value, size = 20)
                 Text(name, fontSize = 11.sp, lineHeight = 17.sp, color = DashboardSecondary, letterSpacing = 0.sp)
             }
         }

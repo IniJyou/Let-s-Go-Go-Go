@@ -12,6 +12,7 @@ internal fun OnlineBasemap(
     route: RouteSnapshot?,
     interactive: Boolean,
     live: Boolean,
+    hasCurrentPosition: Boolean,
     centerRequest: Int,
     modifier: Modifier,
     onState: (BasemapState) -> Unit,

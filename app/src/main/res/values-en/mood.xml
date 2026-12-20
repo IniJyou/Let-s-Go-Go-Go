@@ -1,0 +1,26 @@
+<resources>
+    <string name="mood_add_word">＋ Custom</string>
+    <string name="mood_new_word">Custom mood word</string>
+    <string name="mood_word">Mood word</string>
+    <string name="mood_word_hint">e.g. Relieved</string>
+    <string name="mood_word_limit">Up to 8 characters. You can reuse this word.</string>
+    <string name="mood_duplicate">“%1$s” is already available.</string>
+    <string name="mood_word_hold">Press and hold a custom word to delete it.</string>
+    <string name="mood_remove_word">Delete mood word</string>
+    <string name="mood_confirm_remove">Delete “%1$s”?</string>
+    <string name="mood_keep_history">Your past entries will keep this word.</string>
+    <string name="mood_personalization">Personalization</string>
+    <string name="mood_pattern">Mood pattern</string>
+    <string name="mood_follow">Follow mood</string>
+    <string name="mood_twilight">Twilight purple</string>
+    <string name="mood_blossom">Blossom pink</string>
+    <string name="mood_ocean">Ocean blue</string>
+    <string name="mood_mint">Mint green</string>
+    <string name="mood_sunset">Sunset orange</string>
+    <string name="mood_sun">Sun yellow</string>
+    <string name="mood_back_to_palette">Back to presets</string>
+    <string name="mood_hue">Hue</string>
+    <string name="mood_saturation">Saturation</string>
+    <string name="mood_brightness">Brightness</string>
+    <string name="mood_pattern_scope">Changes only the pattern color when logging a mood. Your score, Today view, calendar and previous entries stay the same.</string>
+</resources>

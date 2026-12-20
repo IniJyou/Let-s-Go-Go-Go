@@ -19,7 +19,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -28,7 +27,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val dateLabel get() = DateTimeFormatter.ofPattern(appText(R.string.full_date), DisplayOptions.locale)
-private fun km(meters: Double) = String.format(Locale.ROOT, "%.2f", meters / 1000)
 private fun one(n: Double) = String.format(Locale.ROOT, "%.1f", n)
 
 private const val EVENING_HOUR = 18
@@ -43,9 +41,10 @@ internal fun tonightPlan(plans: List<PlanItem>): PlanItem? = plans.asSequence()
 internal fun TodayPage(
     today: LocalDate, scroll: ScrollState, journal: Journal, sensor: StepSensor, plans: List<PlanItem>,
     workouts: List<Workout>, week: List<Workout>, walked: Double?, meters: Double,
-    model: WorkoutViewModel, history: () -> Unit
+    model: WorkoutViewModel, history: () -> Unit, previousPlans: List<PlanItem>
 ) {
     val draft = workouts.firstOrNull { it.draftSlot != null }
+    val events = rememberRhythmEvents(today, plans, workouts, journal.night, previousPlans)
     val time = week.filter { it.startDate == today.toString() }.sumOf { it.activeMs }
     val linked = workouts.filter { it.planItemId != null }.associateBy { it.planItemId }
     val remaining = plans.filterNot { it.checked || linked[it.id]?.phase == Phase.SAVED }
@@ -62,11 +61,14 @@ internal fun TodayPage(
     fun log(type: LogType) = model.show(Screen.Entry(type, Screen.Today))
     fun schedule() = model.show(Screen.Plan)
     val progress = if (plans.isEmpty()) "" else "${plans.size - remaining.size}/${plans.size}"
-    Box(Modifier.fillMaxSize()) {
+    // The paired tiles use intrinsic heights. Read width outside those rows so
+    // their intrinsic measurement never traverses a BoxWithConstraints.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val tileContentWidth = (maxWidth - DashboardInset * 2 - DashboardGap) / 2 - tileInset() * 2
         DashboardColumn(scroll, gap = 14.dp) {
             val streak = if (journal.streak > 0) appText(R.string.streak, journal.streak) else appText(R.string.goal_10_000)
-            DashboardTitle(appText(R.string.today), today.format(dateLabel), streak)
-            StepHero(journal.steps, sensor, walked, time, draft?.draftActionLabel) {
+            DashboardTitle(appText(R.string.today), today.format(dateLabel), streak.takeIf { journal.steps != null })
+            StepHero(journal.steps, sensor, walked, time, draft?.draftActionLabel, today, events, ::schedule) {
                 if (draft != null) model.showWorkout(draft, Screen.Today) else model.show(Screen.Home)
             }
             TileRow {
@@ -123,8 +125,12 @@ internal fun TodayPage(
                 Tile(appText(R.string.weight_tile), Topic.BODY, { log(LogType.WEIGHT) }) {
                     val weight = journal.weights.firstOrNull()
                     DashboardNumber(weight?.let { one(it.kg) } ?: "—", "kg")
-                    Small(if (weight == null) appText(R.string.log_weight_alt) else weight.bmi?.let { "BMI  " + one(it) } ?: appText(R.string.add_height_for_bmi),
-                        if (weight == null) Purple else Muted, 12)
+                    val hint = when {
+                        weight == null -> appText(R.string.log_weight_alt)
+                        weight.cm == null -> appText(R.string.add_height_for_bmi)
+                        else -> weight.bmi?.let { "BMI  " + one(it) } ?: appText(R.string.journal_bmi_unavailable)
+                    }
+                    Small(hint, if (weight == null) Purple else Muted, 12)
                     WeightTrend(journal.weights)
                 }
                 Tile(appText(R.string.mood), Topic.MIND, { log(LogType.MOOD) }) {
@@ -149,7 +155,7 @@ internal fun TodayPage(
                     }
                 }
                 Tile(appText(R.string.this_week), Topic.ACTIVITY, history) {
-                    DashboardNumber(km(meters), "km")
+                    FittedWorkoutNumber(tileContentWidth, distanceKm(meters), "km", 23)
                     Small(appText(R.string.weekly_count, week.size), size = 12)
                 }
             }
@@ -164,35 +170,49 @@ internal fun TodayPage(
 }
 
 @Composable
-private fun StepHero(steps: Int?, sensor: StepSensor, walked: Double?, active: Long, draftAction: String?, go: () -> Unit) {
-    val target = ((steps ?: 0) / STEP_GOAL.toFloat()).coerceAtMost(1f)
+private fun StepHero(
+    steps: Int?, sensor: StepSensor, walked: Double?, active: Long, draftAction: String?,
+    day: LocalDate, events: List<RhythmEvent>, schedule: () -> Unit, go: () -> Unit
+) {
+    val target = ((steps ?: 0) / STEP_GOAL.toFloat()).coerceIn(0f, 1f)
     val ratio by rememberedFill(target, 900)
-    Column(Modifier.fillMaxWidth().dashboardCard().padding(DashboardInset)) {
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+    Column(Modifier.fillMaxWidth().dashboardCard().padding(horizontal = DashboardInset, vertical = 12.dp)) {
         val request = sensor.enable
-        Row(Modifier.fillMaxWidth().then(if (request != null) Modifier.clickable(role = Role.Button, onClick = request)
-            else Modifier), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).then(if (request != null) Modifier.clickable(role = Role.Button,
+                onClick = request) else Modifier)) {
                 TopicLabel(Topic.STEPS, appText(R.string.steps_today))
-                Spacer(Modifier.height(3.dp))
-                DashboardNumber(steps?.let { String.format(Locale.US, "%,d", it) } ?: "—", appText(R.string.label_10_000), 34)
-                val hint = sensor.label ?: if (steps == null) appText(R.string.waiting_steps) else appText(R.string.since_first_reading)
-                Small(hint + if (request != null) " ›" else "", if (request != null) Sky else DashboardSecondary)
-            }
-            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(52.dp)) {
-                    val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
-                    drawCircle(PillFill, style = stroke)
-                    drawArc(Coral, -90f, ratio*360, false, style = stroke)
+                Spacer(Modifier.height(4.dp))
+                val digits = steps?.let { String.format(Locale.US, "%,d", it) } ?: "—"
+                DashboardNumber(digits, size = when {
+                    compact && digits.length >= 6 -> 29
+                    compact || digits.length >= 7 -> 34
+                    else -> 40
+                })
+                if (steps != null) {
+                    Small(appText(R.string.label_10_000), size = 12)
+                    Box(Modifier.padding(vertical = 7.dp).widthIn(max = 156.dp).fillMaxWidth().height(6.dp)
+                        .clip(CircleShape).background(PillFill)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(ratio).background(ActivityGradient, CircleShape))
+                    }
                 }
-                Text(if (steps != null) "${(target*100).toInt()}%" else "—",
-                    fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                val hint = sensor.label ?: if (steps == null) appText(R.string.waiting_steps) else appText(R.string.since_first_reading)
+                Text(hint + if (request != null) " ›" else "", color = if (request != null) Sky else DashboardSecondary,
+                    fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.sp)
+            }
+            Column(Modifier.pressClick(onClick = schedule), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(appText(R.string.rhythm_home), color = Ink, fontSize = 12.sp, lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 0.sp)
+                RhythmDial(day, events, Modifier.size(if (compact) 110.dp else 120.dp), compact = true)
             }
         }
-        HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 12.dp), thickness = .5.dp, color = Hairline)
+        HorizontalDivider(Modifier.padding(top = 6.dp, bottom = 10.dp), thickness = .5.dp, color = Hairline)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Small(appText(R.string.walked))
-                DashboardNumber(walked?.let(::km) ?: "—", "km", 15)
+                WorkoutNumber(walked?.let(::distanceKm) ?: "—", "km", 15)
             }
             Box(Modifier.padding(end = 12.dp).size(.5.dp, 24.dp).background(Hairline))
             Column(Modifier.weight(1f)) {
@@ -200,15 +220,15 @@ private fun StepHero(steps: Int?, sensor: StepSensor, walked: Double?, active: L
                 DashboardNumber(activityMinutes(active), appText(R.string.min), 15)
             }
             // Leave room for the two metrics when a long sport name is shown.
-            val compact = draftAction != null && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+            val shortAction = draftAction != null && compact
             val label = when {
                 draftAction == null -> appText(R.string.start_alt_309)
-                compact -> draftAction
+                shortAction -> draftAction
                 else -> appText(R.string.workout_link, draftAction)
             }
-            Box(Modifier.widthIn(max = if (compact) 128.dp else 176.dp)
+            Box(Modifier.widthIn(max = if (shortAction) 128.dp else 176.dp)
                 .pressClick(.95f, onClick = go).background(ActivityGradient, CircleShape)
-                .padding(horizontal = if (compact) 10.dp else 15.dp, vertical = 9.dp)) {
+                .padding(horizontal = if (shortAction) 10.dp else 15.dp, vertical = 9.dp)) {
                 Text(label, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     fontSize = 13.sp, lineHeight = 18.sp, color = Color.White)
             }
@@ -223,12 +243,15 @@ private fun TileRow(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
+private fun tileInset() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 10.dp else 14.dp
+
+@Composable
 private fun RowScope.Tile(
     title: String, topic: Topic, click: () -> Unit, extra: String = "",
     content: @Composable ColumnScope.() -> Unit
 ) {
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
-    val inset = if (compact) 10.dp else 14.dp
+    val inset = tileInset()
     Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 152.dp)
         .pressClick(onClick = click).dashboardCard().padding(horizontal = inset, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

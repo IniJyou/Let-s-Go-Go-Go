@@ -1,0 +1,26 @@
+<resources>
+    <string name="shift_saved">"Plans moved · %1$d"</string>
+    <string name="shift_undo">"Undo"</string>
+    <string name="shift_restored">"Original times restored"</string>
+    <string name="shift_blocked">"%1$s would change day. Try a smaller adjustment."</string>
+    <string name="shift_pick">"Select plans"</string>
+    <string name="shift_count">"Selected %1$d"</string>
+    <string name="shift_preview">"Preview"</string>
+    <string name="shift_same">"Some plans start at the same time. You can still save."</string>
+    <string name="shift_other">"Unavailable"</string>
+    <string name="shift_none">No plans can be shifted today.</string>
+    <string name="shift_early">"Earlier"</string>
+    <string name="shift_late">"Later"</string>
+    <string name="shift_early_hint">"↶ Earlier"</string>
+    <string name="shift_late_hint">"Later ↷"</string>
+    <string name="shift_plus">"+15 min"</string>
+    <string name="shift_minus">"−15 min"</string>
+    <string name="shift_zero">"Reset"</string>
+    <string name="shift_amount">"Shift by"</string>
+    <string name="shift_step">"Enter a multiple of 5"</string>
+    <string name="shift_units">"Minutes"</string>
+    <string name="shift_confirm">"Done"</string>
+    <string name="shift_invalid">"Out of day"</string>
+    <string name="shift_linked">"Linked workout"</string>
+    <string name="shift_fixed">"Edit individually"</string>
+</resources>

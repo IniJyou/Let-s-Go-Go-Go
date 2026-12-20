@@ -78,8 +78,8 @@ fun moodColor(level: Int): Color = when (level) {
 }
 
 @Composable
-fun MoodOrb(level: Int, modifier: Modifier, moving: Boolean = false) {
-    val color by animateColorAsState(moodColor(level), label = "心情色彩")
+fun MoodOrb(level: Int, modifier: Modifier, moving: Boolean = false, patternColor: Int? = null) {
+    val color by animateColorAsState(patternColor?.let { Color(it) } ?: moodColor(level), label = "心情色彩")
     val angle = if (moving) rememberInfiniteTransition(label = "光球").animateFloat(
         0f, 360f, infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "流动"
     ).value else 0f

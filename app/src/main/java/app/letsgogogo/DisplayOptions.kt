@@ -35,6 +35,10 @@ internal object DisplayOptions {
         private set
     var useEnglish by mutableStateOf(false)
         private set
+    private var moodWords by mutableStateOf<List<String>>(emptyList())
+    private lateinit var vocabulary: MoodVocabulary
+    var moodPatternColor by mutableStateOf<Int?>(null)
+        private set
 
     val locale get() = if (useEnglish) Locale.ENGLISH else Locale.SIMPLIFIED_CHINESE
     val dark get() = when (appearance) {
@@ -50,11 +54,14 @@ internal object DisplayOptions {
         appearance = Appearance.entries.find { it.name == preferences.getString("appearance", null) }
             ?: Appearance.SYSTEM
         useEnglish = preferences.getBoolean("english", false)
+        moodWords = preferences.getString("moodWords", null).orEmpty().lines().filter(::validMoodWord)
+        moodPatternColor = if (preferences.contains("moodPatternColor")) preferences.getInt("moodPatternColor", 0) else null
         fun localized(language: Locale) = app.createConfigurationContext(
             Configuration().apply { setLocale(language) }
         ).resources
         chinese = localized(Locale.SIMPLIFIED_CHINESE)
         english = localized(Locale.ENGLISH)
+        vocabulary = MoodVocabulary(moodPresetIds.map { chinese.getString(it) to english.getString(it) })
         updateSystem(app.resources.configuration)
     }
 
@@ -71,6 +78,32 @@ internal object DisplayOptions {
         useEnglish = enabled
         preferences.edit { putBoolean("english", enabled) }
     }
+
+    fun duplicateMoodWord(word: String) = vocabulary.duplicate(word, moodWords, useEnglish)
+
+    fun visibleMoodWords() = vocabulary.visibleCustom(moodWords, useEnglish)
+
+    fun addMoodWord(input: String): Boolean {
+        val word = input.trim()
+        if (!validMoodWord(word) || duplicateMoodWord(word) != null) return false
+        updateWords(moodWords + word)
+        return true
+    }
+
+    fun removeMoodWord(word: String) = updateWords(moodWords - word)
+
+    // Labels are single-line. Keep insertion order stable across launches.
+    private fun updateWords(words: List<String>) {
+        moodWords = words
+        preferences.edit { putString("moodWords", words.joinToString("\n")) }
+    }
+
+    fun chooseMoodPattern(color: Int?) {
+        moodPatternColor = color
+        preferences.edit {
+            if (color == null) remove("moodPatternColor") else putInt("moodPatternColor", color)
+        }
+    }
 }
 
 internal val darkUi get() = DisplayOptions.dark
@@ -79,10 +112,15 @@ internal fun appText(@StringRes id: Int, vararg args: Any) = DisplayOptions.reso
 internal fun baseText(@StringRes id: Int) = DisplayOptions.chineseText(id)
 
 // Room v5 stores the built-in mood labels in Chinese. Preserve that format across language changes.
-private val moodIds = listOf(R.string.very_low, R.string.low, R.string.calm, R.string.good,
-    R.string.great, R.string.focused, R.string.fulfilled, R.string.content, R.string.tired, R.string.anxious)
-internal val Mood.displayLabel get() = moodIds.find { baseText(it) == label }?.let { appText(it) } ?: label
-internal fun storedMood(label: String) = moodIds.find { appText(it) == label }?.let { baseText(it) } ?: label
+internal val moodScaleIds = listOf(R.string.very_low, R.string.low, R.string.neutral, R.string.good, R.string.great)
+internal val moodPresetIds = listOf(R.string.calm, R.string.focused, R.string.fulfilled,
+    R.string.content, R.string.tired, R.string.anxious)
+private val moodIds = moodScaleIds + moodPresetIds
+// The stored label is self-contained, even if the custom word has since been deleted.
+private const val CUSTOM_MOOD = "custom:"
+internal fun customMood(word: String) = CUSTOM_MOOD + word
+internal val Mood.displayLabel get() = if (label.startsWith(CUSTOM_MOOD)) label.removePrefix(CUSTOM_MOOD)
+    else moodIds.find { baseText(it) == label }?.let { appText(it) } ?: label
 
 internal val PlanItem.displayTitle get() = when {
     kind == PlanKind.SPORT && sport != null -> sport.title

@@ -38,6 +38,7 @@ internal fun OnlineBasemap(
     route: RouteSnapshot?,
     interactive: Boolean,
     live: Boolean,
+    hasCurrentPosition: Boolean,
     centerRequest: Int,
     modifier: Modifier,
     onState: (BasemapState) -> Unit,
@@ -127,7 +128,7 @@ internal fun OnlineBasemap(
         update = { view ->
             if (loaded && !active.closed) {
                 try {
-                    active.draw(position, route, centerRequest, night, live)
+                    active.draw(position, route, centerRequest, night, live, hasCurrentPosition)
                 } catch (_: RuntimeException) {
                     view.post {
                         if (!active.closed) {
@@ -199,7 +200,10 @@ private class AmapViewSession(val view: TextureMapView, val map: AMap) {
         }
     }
 
-    fun draw(position: GpsFix?, route: RouteSnapshot?, centerRequest: Int, night: Boolean, live: Boolean) {
+    fun draw(
+        position: GpsFix?, route: RouteSnapshot?, centerRequest: Int, night: Boolean,
+        live: Boolean, hasCurrentPosition: Boolean
+    ) {
         if (nightMode != night) {
             map.mapType = if (night) AMap.MAP_TYPE_NIGHT else AMap.MAP_TYPE_NORMAL
             // Show an overview until a real GPS fix arrives. Never invent a user position.
@@ -212,7 +216,7 @@ private class AmapViewSession(val view: TextureMapView, val map: AMap) {
         lastCenterRequest = centerRequest
         if (route != null) {
             if (route !== drawnRoute) drawTrack(route, live)
-            if (live) coordinates.lastOrNull()?.let { follow(it, recenter) }
+            if (live) drawLivePosition(hasCurrentPosition, recenter)
             return
         }
         if (position == null) {
@@ -231,6 +235,31 @@ private class AmapViewSession(val view: TextureMapView, val map: AMap) {
         }
     }
 
+    // A pause or signal loss changes the live pin without changing the track.
+    // Update it independently from the append-only drawing path.
+    private fun drawLivePosition(hasCurrentPosition: Boolean, recenter: Boolean) {
+        val point = coordinates.lastOrNull() ?: return
+        if (!hasCurrentPosition) {
+            if (positionMarker != null) {
+                positionMarker?.remove()
+                positionMarker = null
+                lastTarget = null
+                map.stopAnimation()
+            }
+            // Reopening a paused workout should still frame the recorded route.
+            if (!cameraStarted && followPosition) {
+                fit(coordinates)
+                cameraStarted = true
+            }
+            return
+        }
+        val marker = positionMarker
+        if (marker == null) {
+            positionMarker = pin(point, appText(R.string.current_location), BitmapDescriptorFactory.HUE_AZURE)
+        } else if (marker.position != point) marker.position = point
+        follow(point, recenter)
+    }
+
     // Room emits an ordered, append-only track during a workout. Convert each new fix once
     // and leave completed segments on the map when the current line grows.
     private fun drawTrack(route: RouteSnapshot, live: Boolean) {
@@ -247,6 +276,8 @@ private class AmapViewSession(val view: TextureMapView, val map: AMap) {
             section.clear()
             line = null
             endMarker = null
+            positionMarker = null
+            lastTarget = null
         }
         val firstNew = coordinates.size
         for (i in firstNew until points.size) {
@@ -278,11 +309,10 @@ private class AmapViewSession(val view: TextureMapView, val map: AMap) {
         }
         if (coordinates.size > firstNew) {
             if (firstNew == 0) pin(coordinates.first(), appText(R.string.start), BitmapDescriptorFactory.HUE_GREEN)
-            if (live || (coordinates.size > 1 && coordinates.last() != coordinates.first())) {
+            if (!live && coordinates.size > 1 && coordinates.last() != coordinates.first()) {
                 val end = endMarker
                 if (end == null) {
-                    endMarker = if (live) pin(coordinates.last(), appText(R.string.current_location), BitmapDescriptorFactory.HUE_AZURE)
-                                else pin(coordinates.last(), appText(R.string.finish), BitmapDescriptorFactory.HUE_RED)
+                    endMarker = pin(coordinates.last(), appText(R.string.finish), BitmapDescriptorFactory.HUE_RED)
                 } else if (end.position != coordinates.last()) end.position = coordinates.last()
             }
             if (!live) fit(coordinates)

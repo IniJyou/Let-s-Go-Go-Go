@@ -1,0 +1,11 @@
+<resources>
+    <string name="journal_weight_range">Enter 10–500 kg with up to two decimal places.</string>
+    <string name="journal_height_range">Enter 50–260 cm with up to two decimal places, or leave height blank.</string>
+    <string name="journal_meter_hint">Height is in centimetres. Did you mean %1$s m (%2$d cm)?</string>
+    <string name="journal_bmi_unavailable">Out of range. BMI unavailable.</string>
+    <string name="journal_convert_cm">Use %1$d cm</string>
+    <string name="journal_height_skipped">Your last height was outside the input range. Enter it again or leave it blank.</string>
+    <string name="journal_wake_day">Wake date  %1$s</string>
+    <string name="journal_day_changed">The date has changed. Cancel and reopen Log sleep.</string>
+    <string name="journal_future_wake">Wake time is in the future. Enter the time you woke up today.</string>
+</resources>

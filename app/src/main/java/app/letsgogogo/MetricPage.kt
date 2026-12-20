@@ -239,6 +239,7 @@ private fun BmiPanel(sample: WeighIn?, monthly: Boolean, missing: Boolean) {
                 missing -> appText(R.string.no_weigh_ins_that_day)
                 monthly -> appText(R.string.select_day_week_or_month_for)
                 entry == null -> appText(R.string.log_your_weight_and_height_to)
+                entry.cm != null -> appText(R.string.journal_bmi_unavailable)
                 else -> appText(R.string.no_height_recorded_for_this_entry)
             }, color = Muted, fontSize = 14.sp)
         } else {

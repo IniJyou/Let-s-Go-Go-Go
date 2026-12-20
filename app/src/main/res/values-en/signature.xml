@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_label">Signature</string>
+    <string name="signature_expand">View workout signature</string>
+    <string name="signature_title">Workout signature</string>
+    <string name="signature_active">active</string>
+    <string name="signature_turns">×%1$d</string>
+    <string name="signature_duration">Active time</string>
+    <string name="signature_clockwise">Clockwise from the top, 60 min per ring</string>
+    <string name="signature_long">60 min × %1$d + %2$s</string>
+    <string name="signature_ratio">Active share</string>
+    <string name="signature_no_pause">Full inner ring, no pauses</string>
+    <string name="signature_rest">Pale section shows %1$s paused</string>
+    <string name="signature_speed">Segment speeds</string>
+    <string name="signature_speed_hint">Clockwise from the top, longer bars mean faster speeds</string>
+    <string name="signature_missing">Longer means faster. Blanks have no continuous GPS data.</string>
+    <string name="signature_count">%1$d / %2$d</string>
+    <string name="signature_select">Tap the graphic or key to isolate one layer.</string>
+    <string name="signature_reset">Tap the selected layer again to show all layers.</string>
+    <string name="signature_gap_total">Gaps %1$d · %2$s</string>
+    <string name="signature_location">GPS timeline</string>
+    <string name="signature_time_only">Only workout time was recorded.</string>
+    <string name="signature_gap_hint">Tap stripes for times</string>
+    <string name="signature_gap_note">The timer kept running during gaps. No distance was added.</string>
+</resources>

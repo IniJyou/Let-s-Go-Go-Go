@@ -174,7 +174,9 @@
     <string name="log_your_weight_and_height_to">"Log your weight and height to see BMI."</string>
     <string name="no_height_recorded_for_this_entry">"No height recorded for this entry."</string>
     <string name="new_plan">"New plan"</string>
-    <string name="edit_time">"Edit time"</string>
+    <string name="edit_time">"Adjust time"</string>
+    <string name="edit_plan">Edit plan</string>
+    <string name="edit_completed_plan">Only the planned time can change. Your saved workout stays the same.</string>
     <string name="add_alt">"Add"</string>
     <string name="name_optional">"Name (optional)"</string>
     <string name="name">"Name"</string>
@@ -201,12 +203,9 @@
     <string name="no_plans_yet">"No plans yet"</string>
     <string name="plan_workouts_meals_sleep_and_medication">"Plan workouts, meals, sleep and medication."</string>
     <string name="full_date">"EEEE, MMM d"</string>
-    <string name="done_alt">"Done  "</string>
-    <string name="plan_total">"/ %1$s"</string>
     <string name="edit">"Edit"</string>
     <string name="set_a_wake_time">"Set a wake time"</string>
     <string name="next_day_alt">"Next day "</string>
-    <string name="wake">" wake · "</string>
     <string name="back_to_sport">"Back to %1$s"</string>
     <string name="review_sport">"Review %1$s"</string>
     <string name="start_workout">"Start"</string>
@@ -352,7 +351,6 @@
     <string name="discard_workout">"Discard workout?"</string>
     <string name="this_workout_will_be_removed">"This workout will be removed."</string>
     <string name="distance_alt_352">"Distance"</string>
-    <string name="time_only">"Time only"</string>
     <string name="paused_alt_354">"Paused  "</string>
     <string name="workout_details">"Workout details"</string>
     <string name="restored_the_last_saved_duration">"Restored the last saved duration."</string>
@@ -390,7 +388,7 @@
     <string name="gps_unavailable_timer_only">"GPS unavailable. Timer only."</string>
     <string name="enter_a_name">"Enter a name"</string>
     <string name="plan_added">"Plan added"</string>
-    <string name="time_updated">"Time updated"</string>
+    <string name="plan_updated">Plan updated</string>
     <string name="plan_deleted_alt">"Plan deleted"</string>
     <string name="logged_water">"Logged %1$s mL"</string>
     <string name="weight_logged">"Weight logged"</string>

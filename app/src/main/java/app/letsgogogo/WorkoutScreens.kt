@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DetailPage(
@@ -18,16 +20,30 @@ fun DetailPage(
     showHistory: () -> Unit, showPlan: () -> Unit, fromRecords: Boolean
 ) {
     val saved = workout.phase == Phase.SAVED
+    // This detail page remains mounted across FINISHED → SAVED. Opening history
+    // or recreating an already saved page must never replay the reveal.
+    val newlySaved = remember(workout.id) { !saved }
     var confirm by rememberSaveable { mutableStateOf(false) }
     if (workout.phase == Phase.FINISHED) {
         FinishSummary(workout, route, save, remove)
         return
     }
+    val signature = if (!saved || (workout.trackingKey != null && route == null)) null
+    else if (route == null) remember(workout) { workoutSignature(workout.activeMs, workout.pausedMs) }
+    else key(workout.id) {
+        produceState<WorkoutSignature?>(null, route) {
+            value = withContext(Dispatchers.Default) {
+                workoutSignature(workout.activeMs, workout.pausedMs, route.points.asSequence().map {
+                    SignatureLink(it.workoutId, it.offsetMs, it.linkMs, it.linkMeters)
+                })
+            }
+        }.value
+    }
     Column {
         DetailBar(appText(R.string.workout_details), back)
         DetailBody {
             DetailCard {
-                ResultNumbers(workout, route, status(workout.phase))
+                ResultNumbers(workout, route, status(workout.phase), signature, newlySaved)
                 if (workout.phase == Phase.INTERRUPTED) {
                     Text(appText(R.string.restored_the_last_saved_duration), color = Muted, fontSize = 14.sp)
                 }
@@ -46,7 +62,9 @@ fun DetailPage(
                 }
                 return@DetailBody
             }
-            if (route != null) RouteOverview(route)
+            if (route != null && (!saved || route.hasContinuousTrack)) {
+                RouteOverview(route, saved = saved, signature = signature)
+            }
             if (saved) {
                 ActionPill(if (fromRecords) appText(R.string.back_to_workouts) else appText(R.string.this_week_s_log), showHistory, Modifier.fillMaxWidth())
                 if (workout.planItemId != null) TextButton(showPlan, Modifier.fillMaxWidth()) {

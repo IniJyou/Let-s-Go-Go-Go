@@ -2,6 +2,19 @@
 
 本文件定义 [首版需求](requirements.md) 的实现方式。首台目标设备为 Redmi K70（Android 16），最低支持 Android 8.0（API 26），第二台设备待确认。0.9.1 已在本机配置高德 Android SDK Key。
 
+## 1.1.0 的数据与构建
+
+- rc.2 将每次开始和继续视为一个新的定位时段。本段出现首个有效点后，才会因关闭定位或连续 10 秒缺失有效点而记中断。实时标记和回中入口都使用本段定位状态。已存轨迹保持原样。
+- 两位小数的公里数需要显示个位米时补到三位，舍去不足一米的部分。达标比较保留原始精度。配速使用累计分钟和秒，运动时长沿用原格式。
+- 心情滑杆的中点为「中立」，已有的「平静」保留为心情词。新增词时比对两个语言版本的预设和自定义词。仅在当前语言下隐藏旧版重名按钮，存储的词条及历史原文不变。
+- 节律盘和定位中断时间轴共用无障碍入口。达到 32 条后改用单一入口和按需渲染的选择列表，控制节点操作数量，保留所有条目。
+
+- 沿用 1.0.0 的 Room 表结构。单项编辑、删除、批量调时和撤销均在事务中校验原始记录和运动状态。批量调时保留同一批原始时间，全部校验通过才写入。撤销只在当前提示有效时可用。
+- 今日节律从当天计划、前一天跨日睡眠、运动和补录睡眠派生。展示时按天裁切，保留原起止时间。不会由打卡状态推算实际时段。
+- 运动签名和时间轴按需计算。周记录只读轨迹的时间、相邻点间隔与距离，分段速度不跨中断平滑。中断次数与时长直接读取保存的中断区间。算法用例见 [CheckSignature.kt](../tools/checks/CheckSignature.kt)。
+- 心情词库和花纹颜色存入应用本地偏好。自定义心情以 `custom:` 加原文写入原有标签字段，读取时去除前缀。内置词沿用原有存储和翻译。删除词库条目不会重写过去的记录。
+- 默认构建只走品牌结尾。显式传入 `-Pegg.local=true` 时，Gradle 才把项目作者提供的本地漫画和剪辑视频复制到构建目录。独立的 `-Pamap.offline=true` 控制无 Key 离线包。任何一个开关都不依赖另一个。1.1.0 的 `offline-full` 和 `amap` 均启用 `localEgg`。不带素材的 `offline` 构建走 `brandOnly`。正式签名时，`offline-full` 必须有约定的 6 项彩蛋资源和 1 个 MP4，`offline` 排除这些资源。两种离线包均检查高德 SDK 和 Key，防止装错包。见[成品核对](evidence/v1.1.0/checks.md)。
+
 ## 组成
 
 采用一个原生 Android 应用模块。界面用 Kotlin 和 Jetpack Compose，运动状态由同一套记录逻辑负责，计划事项与运动数据保存在同一个 Room 数据库。户外位置来自 `LocationManager`，高德地图负责加载底图和绘制轨迹。 [Compose](https://developer.android.com/compose) · [Android 定位](https://developer.android.com/reference/android/location/LocationManager#GPS_PROVIDER) · [Room](https://developer.android.com/training/data-storage/room)
@@ -42,8 +55,8 @@ flowchart TD
 - 离线预览从 Room 的本机坐标直接投影。高德底图在用户同意后初始化，使用 SDK 的 GPS 坐标转换。放大页允许地图手势，定位缺口与跨段折线的规则和离线视图一致。无 Key、断网或地图加载超时会显示离线预览。
 - 0.9.1 将地图初始化与 GPS 首次定位分开。等待定位时只显示底图，定位失效时移除准备页的旧标记。手动拖动地图后继续更新位置，不强制移动视野。点定位按钮恢复跟随。
 - 0.9.2 绘制实况时复用已经转换的点和已结束的路段。每条折线最多 96 点，同一路段内相邻折线共享端点。自动跟随时，位置移出中央区域后再调整中心。查看详情时仍按完整路线取景。每段更新自己的折线，定位缺口以橙色标记显示。网络检查随前台页面暂停，首次加载等待上限为 9 秒。地图与原生 GPS 记录各自管理生命周期。
-- 高德版使用 `local.properties` 中的 Key 构建，仅供课程交付和私下验收。使用 `-Pamap.offline=true` 构建公开版，排除高德 SDK 与 Key。Git 忽略新 APK，正式发布时只将已核验的离线包附到 GitHub Release。
-- 1.0.0 的两种产物共用 `app.letsgogogo` 和一张独立发布证书。Gradle 先生成未签名的 Release 包，维护者用 [Windows 签名脚本](../tools/Sign-Release.ps1) 调用 Android SDK 的 apksigner。签名库在工程外，口令由当前 Windows 账户的 DPAPI 保护，签名时通过标准输入传入。Gradle 和源码中均不配置发布口令。重装系统或更换账户前，需要另行保存可在其他电脑恢复的加密备份。
+- 高德版使用 `local.properties` 中的 Key 构建，仅供课程交付和私下验收。使用 `-Pamap.offline=true -Pegg.local=true` 构建 1.1.0 公开的双彩蛋离线版，排除高德 SDK 与 Key。Git 忽略新 APK，正式发布时只将已核验的离线包附到 GitHub Release。
+- 1.0.0 和 1.1.0 的高德与离线版本共用 `app.letsgogogo` 和一张独立发布证书。Gradle 先生成未签名的 Release 包，维护者用 [Windows 签名脚本](../tools/Sign-Release.ps1) 调用 Android SDK 的 apksigner。签名库在工程外，口令由当前 Windows 账户的 DPAPI 保护，签名时通过标准输入传入。Gradle 和源码中均不配置发布口令。重装系统或更换账户前，需要另行保存可在其他电脑恢复的加密备份。
 
 ## 数据表
 

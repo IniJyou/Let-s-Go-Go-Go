@@ -1,0 +1,6 @@
+4fd91626d2c1669a3d9b7941300a7e8c6e83710d1093a9e362265739e7a7ca53  LetsGoGoGo-1.1.0-alpha.1-offline.apk
+5feb0e52060adb5857a1fc4f7de7038c48ed9d07a8bb792e2b349fa65574d659  LetsGoGoGo-1.1.0-alpha.2-offline.apk
+cc18c02161672117785b3dcf2bce482a5d08eaa9356eb3a1b95ab6405db1e2dc  LetsGoGoGo-1.1.0-alpha.3-offline.apk
+d033106f0cf9a04dbec1653eac46567f686e18e5310671ee5100524bf452dcd5  LetsGoGoGo-1.1.0-beta.1-offline.apk
+b038a8f8db8a594ca6bb6c70970044978cb900ad1e7f3e03f3801e2990a0a34d  LetsGoGoGo-1.1.0-beta.2-amap.apk
+df8b8c0cd11ccfc75c824027b8709cd6bc74885840c9bf1dc76dd5764393ec65  LetsGoGoGo-1.1.0-beta.2-offline.apk

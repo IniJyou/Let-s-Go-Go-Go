@@ -7,10 +7,12 @@ import android.os.Vibrator
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.DayOfWeek
 import java.time.temporal.TemporalAdjusters
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,7 @@ sealed interface Screen {
     data object Today : Screen
     data object Home : Screen
     data object Plan : Screen
+    data object AdjustPlans : Screen
     data object History : Screen
     data object Settings : Screen
     data object Permissions : Screen
@@ -38,7 +41,7 @@ sealed interface Screen {
     data class Records(val origin: Screen) : Screen
     data class Category(val kind: ArchiveKind, val span: Span = Span.WEEK) : Screen
     data class Quick(val origin: Screen) : Screen
-    data class Entry(val kind: LogType, val origin: Screen) : Screen
+    data class Entry(val kind: LogType, val origin: Screen, val openedOn: LocalDate = LocalDate.now()) : Screen
     data class Editor(val item: PlanItem?, val origin: Screen = Plan,
                       val initial: PlanKind = PlanKind.SPORT) : Screen
     data class Prepare(val sport: Sport, val planId: Long?, val origin: Screen) : Screen
@@ -62,9 +65,14 @@ internal sealed interface RecordsState {
     data object Failed : RecordsState
     data class Loaded(
         val today: LocalDate, val workouts: List<Workout>, val plans: List<PlanItem>,
-        val journal: Journal, val walked: Double?, val meters: Double
+        val journal: Journal, val walked: Double?, val meters: Double, val previousPlans: List<PlanItem>
     ) : RecordsState
 }
+
+internal data class ShiftUndo(val items: List<PlanItem>, val minutes: Int)
+
+// Identity matters even if two successive notifications have the same text.
+internal class AppMessage(val text: String, val undo: ShiftUndo? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
@@ -82,9 +90,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     val screen = _screen.asStateFlow()
     private val _countdown = MutableStateFlow<Int?>(null)
     val countdown = _countdown.asStateFlow()
-    private val _message = MutableStateFlow<String?>(null)
-    val message = _message.asStateFlow()
-    var selectedSport by androidx.compose.runtime.mutableStateOf(Sport.RUN)
+    private val _message = MutableStateFlow<AppMessage?>(null)
+    internal val message = _message.asStateFlow()
+    var selectedSport by mutableStateOf(Sport.RUN)
         private set
     private val goals = androidx.compose.runtime.mutableStateMapOf<Sport, WorkoutGoal>()
 
@@ -130,7 +138,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 } catch (_: SecurityException) {
                     // The visual cue is still available if vibration is blocked.
                 }
-                _message.value = appText(R.string.goal_reached_recording_continues)
+                _message.value = AppMessage(appText(R.string.goal_reached_recording_continues))
             }
         }
         viewModelScope.launch {
@@ -169,6 +177,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             is Screen.Records -> current.origin
             is Screen.Category, Screen.Settings -> Screen.History
             Screen.About, Screen.Permissions -> Screen.Settings
+            Screen.AdjustPlans -> Screen.Plan
             Screen.Home, Screen.History, Screen.Plan -> Screen.Today
             else -> Screen.Home
         }
@@ -201,8 +210,11 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 val workout = store.start(sport, plan?.planId, readyToken, goal)
                 attached = readyToken != null && workout.trackingKey == readyToken
                 showWorkout(workout)
-                if (recordTrack && !attached) _message.value = if (goal.meters != null)
-                    appText(R.string.gps_unavailable_timer_only_distance_goal) else appText(R.string.gps_unavailable_timer_only)
+                if (recordTrack && !attached) {
+                    val label = if (goal.meters != null) R.string.gps_unavailable_timer_only_distance_goal
+                        else R.string.gps_unavailable_timer_only
+                    _message.value = AppMessage(appText(label))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -225,6 +237,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun togglePause(id: Long) = submit { store.togglePause(id) }
 
     fun route(id: Long) = routes.observe(id)
+    internal suspend fun signatures(week: List<Workout>) = routes.signatures(week)
 
     fun openActiveWorkout() = submit { store.draft()?.let { showWorkout(it) } }
 
@@ -242,50 +255,47 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun savePlan(item: PlanItem?, minute: Int, wakeMinute: Int?, kind: PlanKind, sport: Sport, name: String) = submit {
         val editor = _screen.value as? Screen.Editor ?: return@submit
-        val sleepEnd = wakeMinute.takeIf { kind == PlanKind.SLEEP }
-        if (item == null) {
-            val title = when (kind) {
-                PlanKind.SPORT -> sport.storageTitle
-                PlanKind.SLEEP -> name.trim().ifEmpty { baseText(R.string.sleep_plan) }
-                PlanKind.MEAL, PlanKind.MEDICATION -> name.trim()
-            }
-            if (title.isEmpty()) throw ActionDenied(appText(R.string.enter_a_name))
-            store.addPlan(
-                PlanItem(
-                    date = LocalDate.now().toString(),
-                    minuteOfDay = minute,
-                    kind = kind,
-                    title = title,
-                    sport = sport.takeIf { kind == PlanKind.SPORT },
-                    wakeMinute = sleepEnd
-                )
-            )
-        } else {
-            store.editPlan(item.id, minute, sleepEnd)
+        if (editor.item != item) return@submit
+        val title = when (kind) {
+            PlanKind.SPORT -> sport.storageTitle
+            PlanKind.SLEEP -> name.trim().ifEmpty { baseText(R.string.sleep_plan) }
+            PlanKind.MEAL, PlanKind.MEDICATION -> name.trim()
         }
-        complete(editor.origin, if (item == null) appText(R.string.plan_added) else appText(R.string.time_updated))
+        val plan = PlanItem(
+            date = item?.date ?: LocalDate.now().toString(), minuteOfDay = minute,
+            kind = kind, title = title, sport = sport.takeIf { kind == PlanKind.SPORT },
+            wakeMinute = wakeMinute.takeIf { kind == PlanKind.SLEEP }
+        )
+        if (item == null) store.addPlan(plan) else store.editPlan(item, plan)
+        complete(editor.origin, if (item == null) appText(R.string.plan_added) else appText(R.string.plan_updated))
     }
 
     fun removePlan(id: Long) = submit {
         val editor = _screen.value as? Screen.Editor ?: return@submit
-        store.removePlan(id)
+        val original = editor.item?.takeIf { it.id == id } ?: return@submit
+        store.removePlan(original)
         complete(editor.origin, appText(R.string.plan_deleted_alt))
     }
 
     private fun complete(origin: Screen, message: String) {
         show(if (origin is Screen.Quick) origin.origin else origin)
-        _message.value = message
+        _message.value = AppMessage(message)
     }
 
     fun record(entry: Screen.Entry, value: LogValue) = submit {
         if (_screen.value != entry) return@submit
-        val day = LocalDate.now().toString()
+        val now = LocalDateTime.now()
+        val day = now.toLocalDate().toString()
         val message = when (value) {
             is LogValue.Water -> {
                 diary.add(Drink(day, value.ml))
                 appText(R.string.logged_water, value.ml)
             }
             is LogValue.Weight -> {
+                if (!validWeightKg(value.kg)) throw ActionDenied(appText(R.string.journal_weight_range))
+                if (value.cm != null && !validHeightCm(value.cm)) {
+                    throw ActionDenied(appText(R.string.journal_height_range))
+                }
                 diary.add(WeighIn(day, value.kg, value.cm))
                 appText(R.string.weight_logged)
             }
@@ -294,6 +304,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 appText(R.string.mood_logged)
             }
             is LogValue.Rest -> {
+                sleepLogIssue(entry.openedOn, value.bed, value.wake, now)?.let {
+                    throw ActionDenied(it.message())
+                }
                 diary.put(SleepLog(day, value.bed, value.wake))
                 appText(R.string.sleep_logged_alt)
             }
@@ -315,9 +328,28 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun checkPlan(id: Long) = submit { store.checkPlan(id) }
+    fun checkPlan(id: Long) = submit {
+        store.checkPlan(id)
+        val active = _message.value
+        if (active?.undo?.items?.any { it.id == id } == true) _message.compareAndSet(active, null)
+    }
 
-    fun clearMessage() { _message.value = null }
+    fun shiftPlans(items: List<PlanItem>, minutes: Int) = submit {
+        if (_screen.value != Screen.AdjustPlans || items.isEmpty() || minutes == 0) return@submit
+        val updated = store.shiftPlans(items, minutes)
+        show(Screen.Plan)
+        _message.value = AppMessage(appText(R.string.shift_saved, updated.size), ShiftUndo(updated, -minutes))
+    }
+
+    internal fun finishMessage(shown: AppMessage, actionPressed: Boolean) {
+        // Old dismissals and late taps cannot cancel or act on a newer message.
+        if (!_message.compareAndSet(shown, null)) return
+        val undo = shown.undo ?: return
+        if (actionPressed) submit {
+            store.shiftPlans(undo.items, undo.minutes)
+            _message.value = AppMessage(appText(R.string.shift_restored))
+        }
+    }
 
     private fun openRecords() {
         // A single collection owns the first read and later updates. An empty list
@@ -334,11 +366,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 }
                 date.flatMapLatest { day ->
                     val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                    combine(store.workouts, store.plans(day.toString()), diary.entries(day),
+                    combine(store.workouts, diary.plans(day.minusDays(1).toString(), day.toString()), diary.entries(day),
                         db.routes().walked(day.toString()),
                         routes.weeklyDistance(monday.toString(), monday.plusDays(6).toString())
                     ) { workouts, plans, journal, walked, meters ->
-                        RecordsState.Loaded(day, workouts, plans, journal, walked, meters)
+                        val (current, previous) = plans.partition { it.date == day.toString() }
+                        RecordsState.Loaded(day, workouts, current, journal, walked, meters, previous)
                     }
                 }.collect {
                     slow.cancel()
@@ -375,6 +408,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     private fun report(error: Exception) {
         if (error !is ActionDenied) Log.e("LetsGoGoGo", "Workout action failed", error)
-        _message.value = if (error is ActionDenied) error.message else appText(R.string.couldn_t_read_or_save_please)
+        val reason = (error as? ActionDenied)?.message ?: appText(R.string.couldn_t_read_or_save_please)
+        _message.value = AppMessage(reason)
     }
 }

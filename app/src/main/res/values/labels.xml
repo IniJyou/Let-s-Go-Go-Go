@@ -175,6 +175,8 @@
     <string name="no_height_recorded_for_this_entry">"本次没有录入身高，无法计算 BMI。"</string>
     <string name="new_plan">"添加事项"</string>
     <string name="edit_time">"调整时间"</string>
+    <string name="edit_plan">编辑事项</string>
+    <string name="edit_completed_plan">运动已保存。这里仅调整计划时间，运动记录保持不变。</string>
     <string name="add_alt">"添加"</string>
     <string name="name_optional">"事项名称（选填）"</string>
     <string name="name">"事项名称"</string>
@@ -201,12 +203,9 @@
     <string name="no_plans_yet">"今天还没有计划"</string>
     <string name="plan_workouts_meals_sleep_and_medication">"安排运动、饮食、睡眠和用药。"</string>
     <string name="full_date">"M月d日 EEEE"</string>
-    <string name="done_alt">"已完成  "</string>
-    <string name="plan_total">"/ %1$s 项"</string>
     <string name="edit">"编辑"</string>
     <string name="set_a_wake_time">"起床时间待设置"</string>
     <string name="next_day_alt">"次日 "</string>
-    <string name="wake">" 起床 · "</string>
     <string name="back_to_sport">"回到%1$s"</string>
     <string name="review_sport">"查看%1$s记录"</string>
     <string name="start_workout">"开始运动"</string>
@@ -352,7 +351,6 @@
     <string name="discard_workout">"放弃本次运动？"</string>
     <string name="this_workout_will_be_removed">"本次运动记录将被移除。"</string>
     <string name="distance_alt_352">"运动里程"</string>
-    <string name="time_only">"本次仅记录时长"</string>
     <string name="paused_alt_354">"暂停时长  "</string>
     <string name="workout_details">"运动详情"</string>
     <string name="restored_the_last_saved_duration">"已恢复到上一次成功保存到本机的时长。"</string>
@@ -390,7 +388,7 @@
     <string name="gps_unavailable_timer_only">"定位服务暂不可用，本次仅计时"</string>
     <string name="enter_a_name">"请输入事项名称"</string>
     <string name="plan_added">"已添加计划"</string>
-    <string name="time_updated">"已调整计划时间"</string>
+    <string name="plan_updated">已更新计划</string>
     <string name="plan_deleted_alt">"已删除计划"</string>
     <string name="logged_water">"已记录饮水 %1$s mL"</string>
     <string name="weight_logged">"已记录体重"</string>
